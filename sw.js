@@ -1,12 +1,12 @@
 // Service worker: app shell em cache + cache em tempo de execução das bibliotecas (CDN) e do targets.mind
-const VERSAO = 'gincana-v17';
+const VERSAO = 'gincana-v18';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'data/temas.json', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/bau/bau-abrindo-transparente.webm', 'assets/bau/bau-abrindo-chroma.mp4',
   'assets/bau/efeito-sonoro-bau-abrindo.mp3',
   ...Array.from({ length: 10 }, (_, i) => `baus/mini/bau${i + 1}.png`),
-  'assets/temas/fundo-jerusalem-desfocado.jpg', 'assets/temas/musica-menu-temas.mp3',
+  'assets/temas/fundo-jerusalem-desfocado.jpg', 'assets/temas/musica-menu-temas.mp3', 'assets/temas/musica-caca-aos-baus.mp3', 'assets/temas/musica-resultado.mp3',
   ...['davi-golias', 'diversos', 'moises-1', 'moises-2', 'moises-3'].map((t) => `assets/temas/tema-${t}.jpg`),
   'assets/papiro-antigo.webp', 'assets/moeda-ouro.webp', 'assets/pilha-tesouro.webp', 'assets/celular-pixar-girando-transparente.gif', 'assets/fundo-pergunta-papiro-pixar-azul.webp',
 ];

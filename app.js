@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 17; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 18; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const MIN_PADRAO = 5;
@@ -296,45 +296,62 @@ function irParaTemas() {
   medirRoda();
 }
 
-/* ---------- música do menu ---------- */
+/* ---------- música do menu, do jogo e do resultado ---------- */
 // Toca por Web Audio (arquivo inteiro na memória): loop sem emenda e funciona offline pelo cache.
-const MUSICA = 'assets/temas/musica-menu-temas.mp3';
-const VOLUME_MUSICA = 0.3;
-const musica = { ligada: true, tocou: false, buffer: null, baixando: null, no: null };
+const FAIXAS = {
+  menu: { url: 'assets/temas/musica-menu-temas.mp3', volume: 0.3 },
+  jogo: { url: 'assets/temas/musica-caca-aos-baus.mp3', volume: 0.2 }, // baixo: acerto e erro têm que se ouvir
+  resultado: { url: 'assets/temas/musica-resultado.mp3', volume: 0.3 },
+};
+const musica = { ligada: true, tocou: false, baixando: {}, no: null };
 try { musica.ligada = localStorage.getItem('gincana-musica') !== '0'; } catch {}
 
-const querMusica = () => musica.ligada && musica.tocou && !document.hidden && !!document.querySelector('#tela-jogador.ativa, #tela-temas.ativa, #tela-tempo.ativa');
+// Faixa que a tela atual pede (null: silêncio).
+function faixaAtual() {
+  if (!musica.ligada || !musica.tocou || document.hidden) return null;
+  if (document.querySelector('#tela-jogo.ativa')) return 'jogo';
+  if (document.querySelector('#tela-final.ativa')) return 'resultado';
+  return document.querySelector('#tela-jogador.ativa, #tela-temas.ativa, #tela-tempo.ativa') ? 'menu' : null;
+}
+// Na animação do baú o vídeo tem som próprio: a música segue muda e volta na pergunta.
+const volumeDe = (faixa) => ($('tela-jogo').classList.contains('animando') ? 0.0001 : FAIXAS[faixa].volume);
+function rampa(vol, alvo, segundos) {
+  const t = somCtx.currentTime;
+  vol.gain.cancelScheduledValues(t);
+  vol.gain.setValueAtTime(vol.gain.value, t);
+  vol.gain.linearRampToValueAtTime(alvo, t + segundos);
+}
 async function atualizarMusica() {
   if (!somCtx) return; // antes do primeiro toque não há som
-  if (!querMusica()) return pararMusica();
+  const faixa = faixaAtual();
+  if (musica.no && musica.no.faixa !== faixa) pararMusica();
+  if (!faixa) return;
   somCtx.resume().catch(() => {});
-  if (musica.no) return;
+  if (musica.no) return rampa(musica.no.vol, volumeDe(faixa), 0.3);
+  let buffer;
   try {
-    musica.baixando ||= fetch(MUSICA)
+    musica.baixando[faixa] ||= fetch(FAIXAS[faixa].url)
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then((d) => new Promise((ok, falha) => somCtx.decodeAudioData(d, ok, falha)));
-    musica.buffer = await musica.baixando;
-  } catch (e) { musica.baixando = null; return console.warn(e); }
-  if (musica.no || !querMusica()) return;
+    buffer = await musica.baixando[faixa];
+  } catch (e) { delete musica.baixando[faixa]; return console.warn(e); }
+  if (musica.no || faixaAtual() !== faixa) return;
   const fonte = somCtx.createBufferSource();
   const vol = somCtx.createGain();
-  fonte.buffer = musica.buffer;
+  fonte.buffer = buffer;
   fonte.loop = true;
   vol.gain.setValueAtTime(0.0001, somCtx.currentTime);
-  vol.gain.linearRampToValueAtTime(VOLUME_MUSICA, somCtx.currentTime + 0.6);
+  vol.gain.linearRampToValueAtTime(volumeDe(faixa), somCtx.currentTime + 0.6);
   fonte.connect(vol).connect(somCtx.destination);
   fonte.start();
-  musica.no = { fonte, vol };
+  musica.no = { fonte, vol, faixa };
 }
 function pararMusica() {
   if (!musica.no) return;
   const { fonte, vol } = musica.no;
   musica.no = null;
-  const t = somCtx.currentTime;
-  vol.gain.cancelScheduledValues(t);
-  vol.gain.setValueAtTime(vol.gain.value, t);
-  vol.gain.linearRampToValueAtTime(0.0001, t + 0.35);
-  fonte.stop(t + 0.36);
+  rampa(vol, 0.0001, 0.35);
+  fonte.stop(somCtx.currentTime + 0.36);
 }
 function primeiroToque() {
   musica.tocou = true;
@@ -506,6 +523,7 @@ function animarBau() {
       if (completa) estado.fimAnim = setTimeout(() => $('anim-bau').classList.add('oculto'), 260);
       else $('anim-bau').classList.add('oculto');
       $('tela-jogo').classList.remove('animando');
+      atualizarMusica();
       estado.cancelarAnim = null;
       pronto(completa);
     };
@@ -523,6 +541,7 @@ function animarBau() {
 
     clearTimeout(estado.fimAnim);
     $('tela-jogo').classList.add('animando');
+    atualizarMusica();
     $('anim-bau').classList.remove('oculto');
     video.onended = () => encerrar(true);
     video.onerror = somenteSom;
