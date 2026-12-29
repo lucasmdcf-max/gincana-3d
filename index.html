@@ -24,18 +24,22 @@
 <body>
 
 <!-- TERMOS -->
-<section id="tela-termos" class="tela ativa">
-  <div class="card">
-    <h1>Gincana 3D</h1>
-    <p class="sub">Divirta-se e aprenda sobre a Bíblia!</p>
-    <h2>Termos de Uso</h2>
-    <div class="termos">
-      <p>Para utilizar o aplicativo, aceite os termos de uso.</p>
-      <p>O jogo usa a câmera do aparelho apenas para reconhecer os cartões (baús) impressos. Nenhuma imagem é gravada ou enviada.</p>
-      <p>Pontuação e ranking ficam salvos somente neste aparelho.</p>
+<section id="tela-termos" class="tela ativa fundo-jeru">
+  <div class="cartao-azul">
+    <div class="azul-miolo">
+      <h1>Gincana 3D</h1>
+      <p class="sub">Divirta-se e aprenda sobre a Bíblia!</p>
+      <div class="termos" tabindex="0">
+        <h2>Termos de Uso</h2>
+        <p>Para utilizar o aplicativo, aceite os termos de uso.</p>
+        <p>O jogo usa a câmera do aparelho apenas para reconhecer os cartões (baús) impressos. Nenhuma imagem é gravada ou enviada.</p>
+        <p>Pontuação e ranking ficam salvos somente neste aparelho.</p>
+      </div>
+      <div class="termos-base">
+        <label class="check"><input type="checkbox" id="aceito"> Li e aceito os termos</label>
+        <button type="button" id="btn-aceitar" class="btn-ouro" disabled>Jogar</button>
+      </div>
     </div>
-    <label class="check"><input type="checkbox" id="aceito"> Li e aceito os termos</label>
-    <button id="btn-aceitar" class="btn" disabled>Jogar</button>
   </div>
 </section>
 
@@ -43,6 +47,9 @@
 <section id="tela-jogador" class="tela fundo-jeru">
   <button type="button" id="btn-voltar-inicio" class="btn-canto btn-som" aria-label="Voltar">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>
+  </button>
+  <button type="button" id="btn-sair-jogador" class="btn-canto btn-som btn-sair-x" aria-label="Sair da Gincana 3D">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <div class="cartao-azul">
     <form id="form-jogador" class="azul-miolo" autocomplete="off">
@@ -84,6 +91,9 @@
       </button>
       <button id="btn-voltar-jogador" class="btn-canto btn-som" aria-label="Voltar para o registro do jogador">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" id="btn-sair-temas" class="btn-canto btn-som btn-sair-x" aria-label="Sair da Gincana 3D">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
   </header>
@@ -216,6 +226,19 @@
     <img class="final-tesouro" src="assets/pilha-tesouro.webp" alt="">
   </div>
 </section>
+
+<!-- CONFIRMAÇÃO DE SAÍDA (registro do jogador e temas) -->
+<div id="painel-sair" class="oculto" role="alertdialog" aria-modal="true" aria-labelledby="sair-pergunta">
+  <div class="papiro">
+    <div class="papiro-miolo">
+      <p id="sair-pergunta">Você realmente deseja sair da Gincana 3D?</p>
+      <div class="sair-botoes">
+        <button type="button" id="btn-sair-sim" class="btn-ouro">Sim</button>
+        <button type="button" id="btn-sair-nao" class="btn-ouro">Não</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- RANKING (menu e resultado) -->
 <div id="painel-ranking" class="painel-ajuda painel-menu oculto" role="dialog" aria-label="Melhores resultados">

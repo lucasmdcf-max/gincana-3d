@@ -14,11 +14,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
 h1{margin:0 0 4px;font-size:1.7rem;color:var(--ouro);text-align:center}
 h2{font-size:1.15rem;margin:14px 0 8px}
 h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
-.sub{margin:0 0 12px;text-align:center;color:var(--mut)}
-.termos{max-height:30vh;overflow:auto;font-size:.9rem;line-height:1.4;padding:10px;
-  background:rgba(0,0,0,.25);border-radius:10px}
-.check{display:flex;gap:10px;align-items:center;margin:14px 0}
-.check input{width:20px;height:20px;accent-color:var(--ouro)}
 .btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;font-size:1.05rem;font-weight:700;
   color:#1a1305;background:linear-gradient(180deg,var(--ouro),var(--ouro2));cursor:pointer;margin-top:10px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
@@ -160,11 +155,6 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 /* celular deitado: telas em duas colunas */
 @media (orientation:landscape) and (max-height:600px){
   .tela{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
-  #tela-termos .card{max-width:860px;display:grid;grid-template-columns:1fr 1fr;
-    column-gap:22px;padding:16px 20px;align-content:start}
-  #tela-termos .card>*{grid-column:1}
-  #tela-termos .card>h2{grid-column:2;grid-row:1;margin:0;align-self:center}
-  #tela-termos .card>.termos{grid-column:2;grid-row:2/span 3;max-height:52vh}
 }
 /* celular em pé: pede para girar (mesma regra de EM_PE no app.js) */
 .gire{display:none;position:fixed;z-index:100;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
@@ -210,6 +200,19 @@ body:has(#tela-jogo.ativa) .gire-botoes{display:none}
 .azul-miolo #tempo-min{width:3.6em;font-size:max(20px,1.5em);-moz-appearance:textfield;appearance:textfield}
 #tempo-min::-webkit-inner-spin-button,#tempo-min::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
+/* termos de uso: mesmo papiro; o texto rola dentro dele se não couber */
+#tela-termos .azul-miolo{top:16%;bottom:12.5%;justify-content:flex-start;gap:.3em}
+#tela-termos h1{margin:0;font:700 1.45em/1.15 Cinzel,Georgia,serif;color:#6b3d10;text-shadow:0 1px 0 #fff3c4}
+#tela-termos .sub{margin:0;font:700 1em/1.2 "EB Garamond",Georgia,serif}
+.termos{flex:1;min-height:0;width:100%;overflow-y:auto;padding:.3em .7em;border:2px solid #b4822d;border-radius:12px;
+  background:rgba(255,248,228,.6);font:500 .92em/1.25 "EB Garamond",Georgia,serif}
+#tela-termos .termos h2{margin:0;font-size:1.05em}
+#tela-termos .termos p{margin:.35em 0 0;font-weight:500}
+.termos-base{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.2em .9em}
+.check{display:flex;gap:.5em;align-items:center;min-height:34px;cursor:pointer;font:700 max(14px,1em) "EB Garamond",Georgia,serif}
+.check input{width:22px;height:22px;margin:0;accent-color:#8a5208}
+.btn-ouro:disabled{filter:grayscale(.9);opacity:.6;cursor:not-allowed;transform:none}
+
 /* menu de temas: fundo de Jerusalém e carrossel em roda */
 #tela-temas{flex-direction:column;justify-content:space-between;align-items:stretch;gap:2px;overflow:hidden;
   padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
@@ -232,6 +235,14 @@ body:has(#tela-jogo.ativa) .gire-botoes{display:none}
 .btn-som[aria-pressed="true"] .corte{display:none}
 .botoes-lado .btn-som{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
 #btn-voltar-inicio{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+#btn-sair-jogador{position:absolute;z-index:2;top:calc(max(10px,env(safe-area-inset-top)) + 52px);right:max(10px,env(safe-area-inset-right))}
+#btn-sair-temas{position:absolute;right:0;top:calc(100% + 60px)}
+#painel-sair{position:fixed;z-index:60;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,30,.65)}
+#painel-sair.oculto{display:none}
+#painel-sair .papiro{--pw:min(92vw,90dvh * 1.687,560px)}
+#sair-pergunta{margin:0;text-align:center;font:700 clamp(15px,8cqh,26px)/1.25 Cinzel,Georgia,serif;color:#6b3d10;
+  text-shadow:0 1px 0 #fff3c4;text-wrap:balance}
+.sair-botoes{display:flex;gap:4cqw;width:100%;max-width:70%;margin-top:2cqh}
 .jogador-botoes{display:flex;justify-content:center;gap:.6em}
 .azul-miolo .jogador-botoes .btn-ouro{min-width:0;padding:4px .9em}
 .carrossel{position:relative;flex:1;min-height:0;perspective:1100px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
@@ -286,7 +297,7 @@ body:has(#tela-jogo.ativa) .gire-botoes{display:none}
   font:700 clamp(13px,5.6cqh,20px)/1.15 Cinzel,Georgia,serif;text-shadow:0 1px 0 #ffedb0;
   background:linear-gradient(180deg,#fff6c8 0%,#f6d365 22%,#d99a1e 52%,#f3c64f 78%,#b9780f 100%);
   box-shadow:inset 0 2px 1px rgba(255,255,255,.75),inset 0 -3px 4px rgba(90,58,14,.45),0 4px 0 #6e4a10,0 7px 10px rgba(58,33,8,.45)}
-.btn-ouro:active{transform:translateY(4px);box-shadow:inset 0 2px 5px rgba(90,58,14,.6),0 0 0 #6e4a10,0 2px 4px rgba(58,33,8,.4)}
+.btn-ouro:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 2px 5px rgba(90,58,14,.6),0 0 0 #6e4a10,0 2px 4px rgba(58,33,8,.4)}
 .final-foto{position:absolute;z-index:1;left:-3%;top:-4%;height:60%;aspect-ratio:9/16;object-fit:cover;transform:rotate(-2deg);
   border:4px solid #fff8e4;border-radius:4px;box-shadow:4px 8px 14px rgba(40,22,4,.55)}
 .final-tesouro{position:absolute;z-index:2;left:-5%;bottom:-4%;width:37%;pointer-events:none;filter:drop-shadow(0 5px 6px rgba(40,22,4,.5))}

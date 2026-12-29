@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 19; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 20; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const MIN_PADRAO = 5;
@@ -200,7 +200,7 @@ function montarCarrossel() {
   $('btn-jogar-tema').addEventListener('click', () => irParaTempo(estado.temas[atual()]));
   addEventListener('keydown', (e) => {
     const passo = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!passo || !$('tela-temas').classList.contains('ativa') || document.querySelector('.painel-menu:not(.oculto)')) return;
+    if (!passo || !$('tela-temas').classList.contains('ativa') || document.querySelector('.painel-menu:not(.oculto), #painel-sair:not(.oculto)')) return;
     e.preventDefault();
     girar(roda.alvo + passo);
   });
@@ -942,6 +942,10 @@ async function init() {
   $('btn-voltar-inicio').addEventListener('click', () => (jogadorVeioDosTemas ? irParaTemas() : mostrarTela('tela-termos')));
   $('btn-voltar-temas').addEventListener('click', irParaTemas);
   $('btn-voltar-jogador').addEventListener('click', irParaJogador);
+  const perguntarSair = (aberto) => $('painel-sair').classList.toggle('oculto', !aberto);
+  for (const id of ['btn-sair-jogador', 'btn-sair-temas']) $(id).addEventListener('click', () => { perguntarSair(true); $('btn-sair-nao').focus(); });
+  $('btn-sair-nao').addEventListener('click', () => perguntarSair(false));
+  $('btn-sair-sim').addEventListener('click', () => { perguntarSair(false); mostrarTela('tela-termos'); fecharApp(); }); // se não fechar, fica na abertura
   $('btn-gire-ok').addEventListener('click', () => $('gire').classList.add('dispensado')); // o toque sobe até #gire, que deita a tela
   $('btn-gire-fechar').addEventListener('click', (e) => {
     e.stopPropagation(); // fechar não deve pedir tela cheia
