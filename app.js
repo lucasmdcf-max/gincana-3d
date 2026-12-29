@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 20; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 21; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const MIN_PADRAO = 5;
@@ -145,7 +145,61 @@ function mostrarMinutos(n) {
   $('tempo-min').value = n;
   $('tempo-unidade').textContent = n === 1 ? 'minuto' : 'minutos';
 }
-function irParaTempo(tema) {
+/* ---------- perguntas de outro sistema (tema com "remoto": true) ---------- */
+// O endereço fica em data/integracao.json; o formato está em INTEGRACAO.md.
+// O que chega é dado de fora: só entra o que tiver o formato certo, e vai para a tela por textContent.
+const perguntaValida = (p) => !!p && typeof p.q === 'string' && !!p.q.trim() &&
+  Array.isArray(p.a) && p.a.length === 4 && p.a.every((t) => typeof t === 'string' && t.trim()) &&
+  Number.isInteger(p.c) && p.c >= 0 && p.c <= 3;
+
+async function buscarJson(url) {
+  const corte = new AbortController();
+  const limite = setTimeout(() => corte.abort(), 8000);
+  try {
+    // no-store: o sw.js deixa passar direto, para nunca servir as perguntas de outra aula
+    const resp = await fetch(url, { cache: 'no-store', signal: corte.signal });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.json();
+  } finally {
+    clearTimeout(limite);
+  }
+}
+
+async function perguntasRemotas(tema) {
+  const chave = `gincana-remoto-${tema.id}`;
+  let url = '';
+  try {
+    url = String((await (await fetch('data/integracao.json')).json()).urlPerguntas || '').trim();
+    if (!url) return [];
+    const dados = await buscarJson(url);
+    const lista = Array.isArray(dados) ? dados : dados?.perguntas;
+    if (!Array.isArray(lista)) throw new Error('resposta sem a lista "perguntas"');
+    const validas = lista.filter(perguntaValida).slice(0, NUM_BAUS);
+    gravarTexto(chave, JSON.stringify({ url, perguntas: validas }));
+    return validas;
+  } catch (e) {
+    console.info('Perguntas do outro sistema indisponíveis:', e.message);
+    try { // sem internet ou servidor fora: a última resposta deste mesmo endereço
+      const salvo = JSON.parse(lerTexto(chave));
+      return !url || salvo.url === url ? salvo.perguntas.filter(perguntaValida) : [];
+    } catch { return []; }
+  }
+}
+
+let buscando = false;
+async function irParaTempo(tema) {
+  if (tema.remoto) {
+    if (buscando) return;
+    buscando = true;
+    const tela = document.querySelector('.tela.ativa').id;
+    toast('Buscando as perguntas…', 9000);
+    const perguntas = await perguntasRemotas(tema);
+    buscando = false;
+    if (!$(tela).classList.contains('ativa')) return $('toast').classList.add('oculto'); // já foi para outra tela
+    if (!perguntas.length) return toast('As perguntas da aula de hoje ainda não chegaram', 3500);
+    $('toast').classList.add('oculto');
+    tema.perguntas = perguntas;
+  }
   estado.tema = tema;
   mostrarMinutos(minutosSalvos());
   mostrarTela('tela-tempo');

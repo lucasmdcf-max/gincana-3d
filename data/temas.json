@@ -530,6 +530,12 @@
      "c": 3
     }
    ]
+  },
+  {
+   "id": "aula-de-hoje",
+   "nome": "Aula de hoje",
+   "remoto": true,
+   "perguntas": []
   }
  ]
 }
