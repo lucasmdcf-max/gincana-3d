@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 18; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 19; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const MIN_PADRAO = 5;
@@ -96,7 +96,8 @@ function mudouPosicao() {
 function iniciarTermos() {
   let aceitou = false;
   try { aceitou = localStorage.getItem('gincana-termos') === '1'; } catch {}
-  if (aceitou) return irParaJogador();
+  $('aceito').checked = aceitou;
+  $('btn-aceitar').disabled = !aceitou;
   $('aceito').addEventListener('change', (e) => ($('btn-aceitar').disabled = !e.target.checked));
   $('btn-aceitar').addEventListener('click', () => {
     try { localStorage.setItem('gincana-termos', '1'); } catch {}
@@ -104,10 +105,13 @@ function iniciarTermos() {
     deitarTela();
     irParaJogador();
   });
+  if (aceitou) irParaJogador();
 }
 
 /* ---------- jogador e tempo da partida ---------- */
+let jogadorVeioDosTemas = false;
 function irParaJogador() {
+  jogadorVeioDosTemas = !!document.querySelector('#tela-temas.ativa');
   estado.jogador = lerTexto('gincana-jogador');
   $('nome-jogador').value = estado.jogador;
   mostrarTela('tela-jogador');
@@ -118,6 +122,14 @@ function salvarJogador(e) {
   if (!nome) return toast('Digite o nome do jogador.');
   estado.jogador = nome;
   gravarTexto('gincana-jogador', nome);
+  seguirParaTemas();
+}
+// "Pular": joga sem registrar o nome; no ranking fica como Anônimo.
+function pularJogador() {
+  estado.jogador = 'Anônimo';
+  seguirParaTemas();
+}
+function seguirParaTemas() {
   $('nome-jogador').blur();
   destravarSom();
   deitarTela();
@@ -237,6 +249,9 @@ function medirRoda() {
 }
 function desenharRoda() {
   const n = roda.cartas.length;
+  const passando = Math.round(roda.pos);
+  if (roda.ultimo !== undefined && passando !== roda.ultimo) catraca();
+  roda.ultimo = passando;
   roda.cartas.forEach((c, i) => {
     const d = resto(i - roda.pos + n / 2, n) - n / 2; // de -n/2 a n/2, 0 = centro
     const a = Math.abs(d);
@@ -358,7 +373,9 @@ function primeiroToque() {
   ligarContexto();
   atualizarMusica();
 }
-function desenharBotaoSom() { $('btn-som').setAttribute('aria-pressed', String(musica.ligada)); }
+function desenharBotaoSom() {
+  for (const id of ['btn-som', 'btn-som-jogo']) $(id).setAttribute('aria-pressed', String(musica.ligada));
+}
 function alternarMusica() {
   musica.ligada = !musica.ligada;
   try { localStorage.setItem('gincana-musica', musica.ligada ? '1' : '0'); } catch {}
@@ -608,6 +625,29 @@ function tocarSom(nome) {
     osc.connect(vol).connect(somCtx.destination);
     osc.start(t);
     osc.stop(t + dura);
+  }
+}
+
+// Giro de catraca: três estalos curtos de ruído a cada tema que passa no carrossel.
+let estalo = null;
+function catraca() {
+  if (somCtx?.state !== 'running') return;
+  if (!estalo) {
+    estalo = somCtx.createBuffer(1, Math.ceil(somCtx.sampleRate * 0.018), somCtx.sampleRate);
+    const d = estalo.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4;
+  }
+  for (let k = 0; k < 3; k++) {
+    const fonte = somCtx.createBufferSource();
+    const filtro = somCtx.createBiquadFilter();
+    const vol = somCtx.createGain();
+    fonte.buffer = estalo;
+    filtro.type = 'bandpass';
+    filtro.frequency.value = 2400 - k * 300;
+    filtro.Q.value = 1.4;
+    vol.gain.value = 0.9 - k * 0.15;
+    fonte.connect(filtro).connect(vol).connect(somCtx.destination);
+    fonte.start(somCtx.currentTime + k * 0.045);
   }
 }
 
@@ -880,6 +920,11 @@ function descartarAR(m) {
 }
 
 /* ---------- inicialização ---------- */
+function fecharApp() {
+  window.close(); // o navegador quase sempre ignora
+  toast('Pode fechar o aplicativo.', 4000);
+}
+
 async function init() {
   const resp = await fetch('data/temas.json');
   estado.temas = (await resp.json()).temas;
@@ -893,14 +938,17 @@ async function init() {
   $('btn-menos').addEventListener('click', () => mudarMinutos(-1));
   $('btn-mais').addEventListener('click', () => mudarMinutos(1));
   $('tempo-min').addEventListener('change', () => mudarMinutos(0));
+  $('btn-pular').addEventListener('click', pularJogador);
+  $('btn-voltar-inicio').addEventListener('click', () => (jogadorVeioDosTemas ? irParaTemas() : mostrarTela('tela-termos')));
   $('btn-voltar-temas').addEventListener('click', irParaTemas);
   $('btn-voltar-jogador').addEventListener('click', irParaJogador);
   $('btn-gire-ok').addEventListener('click', () => $('gire').classList.add('dispensado')); // o toque sobe até #gire, que deita a tela
   $('btn-gire-fechar').addEventListener('click', (e) => {
     e.stopPropagation(); // fechar não deve pedir tela cheia
-    window.close(); // o navegador quase sempre ignora
-    toast('Pode fechar o aplicativo.', 4000);
+    fecharApp();
   });
+  $('btn-final-sair').addEventListener('click', () => { irParaJogador(); fecharApp(); }); // se não fechar, fica no começo
+  $('btn-ver-ranking').addEventListener('click', () => { desenharRanking(); $('painel-ranking').classList.remove('oculto'); });
   $('btn-temas').addEventListener('click', irParaTemas);
   $('btn-como').addEventListener('click', () => $('painel-como').classList.remove('oculto'));
   $('btn-ranking').addEventListener('click', () => $('painel-ranking').classList.remove('oculto'));
@@ -908,6 +956,7 @@ async function init() {
     if (e.target === p || e.target.closest('.fechar')) p.classList.add('oculto');
   }));
   $('btn-som').addEventListener('click', alternarMusica);
+  $('btn-som-jogo').addEventListener('click', alternarMusica);
   desenharBotaoSom();
   for (const tipo of ['pointerup', 'click', 'keydown']) addEventListener(tipo, primeiroToque, true);
   document.addEventListener('visibilitychange', atualizarMusica);

@@ -1,5 +1,5 @@
 // Service worker: app shell em cache + cache em tempo de execução das bibliotecas (CDN) e do targets.mind
-const VERSAO = 'gincana-v18';
+const VERSAO = 'gincana-v19';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'data/temas.json', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -8,7 +8,7 @@ const SHELL = [
   ...Array.from({ length: 10 }, (_, i) => `baus/mini/bau${i + 1}.png`),
   'assets/temas/fundo-jerusalem-desfocado.jpg', 'assets/temas/musica-menu-temas.mp3', 'assets/temas/musica-caca-aos-baus.mp3', 'assets/temas/musica-resultado.mp3',
   ...['davi-golias', 'diversos', 'moises-1', 'moises-2', 'moises-3'].map((t) => `assets/temas/tema-${t}.jpg`),
-  'assets/papiro-antigo.webp', 'assets/moeda-ouro.webp', 'assets/pilha-tesouro.webp', 'assets/celular-pixar-girando-transparente.gif', 'assets/fundo-pergunta-papiro-pixar-azul.webp',
+  'assets/logo-biblia3d.png', 'assets/papiro-antigo.webp', 'assets/moeda-ouro.webp', 'assets/pilha-tesouro.webp', 'assets/celular-pixar-girando-transparente.gif', 'assets/fundo-pergunta-papiro-pixar-azul.webp',
 ];
 // Mesmo endereço do <link> de index.html.
 const FONTES = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=EB+Garamond:wght@500;700&display=swap';

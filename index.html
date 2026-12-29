@@ -41,11 +41,17 @@
 
 <!-- JOGADOR -->
 <section id="tela-jogador" class="tela fundo-jeru">
+  <button type="button" id="btn-voltar-inicio" class="btn-canto btn-som" aria-label="Voltar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>
+  </button>
   <div class="cartao-azul">
     <form id="form-jogador" class="azul-miolo" autocomplete="off">
       <h2>Quem vai jogar?</h2>
       <input id="nome-jogador" type="text" maxlength="20" placeholder="Nome do jogador" aria-label="Nome do jogador" enterkeyhint="done">
-      <button type="submit" id="btn-salvar-jogador" class="btn-ouro">Salvar jogador</button>
+      <div class="jogador-botoes">
+        <button type="submit" id="btn-salvar-jogador" class="btn-ouro">Salvar jogador</button>
+        <button type="button" id="btn-pular" class="btn-ouro">Pular</button>
+      </div>
     </form>
   </div>
 </section>
@@ -107,14 +113,6 @@
       <button class="btn fechar">Entendi</button>
     </div>
   </div>
-  <div id="painel-ranking" class="painel-ajuda painel-menu oculto" role="dialog" aria-label="Melhores resultados">
-    <div class="folha">
-      <h2>Melhores resultados</h2>
-      <div id="ranking" class="ranking"></div>
-      <button id="btn-limpar-ranking" class="btn-link">Limpar ranking</button>
-      <button class="btn fechar">Fechar</button>
-    </div>
-  </div>
 </section>
 
 <!-- JOGO -->
@@ -129,11 +127,14 @@
   </div>
   <div class="botoes-lado">
     <button id="btn-sair" class="btn-redondo" aria-label="Sair">&#10005;</button>
+    <button id="btn-som-jogo" class="btn-redondo btn-som" aria-label="Música do jogo" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="corte" d="M3 3l18 18"/></svg>
+    </button>
     <button id="btn-ajuda" class="btn-redondo" aria-label="Como funciona">?</button>
   </div>
   <div id="ar-container"></div>
   <div class="mira" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="marca" aria-hidden="true"><img src="icons/icon-192.png" alt=""><span>Gincana 3D</span></div>
+  <a class="marca" href="https://www.instagram.com/biblia3d?utm_source=ig_web_button_share_sheet&amp;lqvp=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener" aria-label="Instagram da Bíblia 3D"><img src="assets/logo-biblia3d.png" alt="Bíblia 3D"></a>
   <div id="carregando" class="carregando oculto" role="status">
     <div class="selo"><div class="mira" aria-hidden="true"><i></i><i></i><i></i><i></i></div><img src="icons/icon-192.png" alt=""></div>
     <p>Preparando a câmera</p>
@@ -197,6 +198,7 @@
 
 <!-- FINAL -->
 <section id="tela-final" class="tela fundo-jeru">
+  <button type="button" id="btn-final-sair" class="btn-canto">Sair</button>
   <div class="papiro">
     <img id="final-img" class="final-foto" alt="">
     <div class="papiro-miolo">
@@ -208,11 +210,22 @@
       <div class="final-botoes">
         <button id="btn-de-novo" class="btn-ouro">Jogar de novo</button>
         <button id="btn-temas" class="btn-ouro">Escolher outro tema</button>
+        <button type="button" id="btn-ver-ranking" class="btn-ouro">Ver ranking</button>
       </div>
     </div>
     <img class="final-tesouro" src="assets/pilha-tesouro.webp" alt="">
   </div>
 </section>
+
+<!-- RANKING (menu e resultado) -->
+<div id="painel-ranking" class="painel-ajuda painel-menu oculto" role="dialog" aria-label="Melhores resultados">
+  <div class="folha">
+    <h2>Melhores resultados</h2>
+    <div id="ranking" class="ranking"></div>
+    <button id="btn-limpar-ranking" class="btn-link">Limpar ranking</button>
+    <button class="btn fechar">Fechar</button>
+  </div>
+</div>
 
 <div id="toast" class="toast oculto"></div>
 
