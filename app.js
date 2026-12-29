@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 9; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 10; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
@@ -143,6 +143,7 @@ function iniciarJogo(tema) {
   estado.paradoDesde = 0;
   relogio();
   desenharGrade();
+  desenharCasas();
   pararAR();
   $('painel-manual').classList.add('oculto');
   $('painel-ajuda').classList.add('oculto');
@@ -177,6 +178,25 @@ function desenharGrade() {
   }
 }
 
+// Rodapé da tela de escanear: uma casa fixa por baú, vazia até ele ser aberto.
+function desenharCasas() {
+  $('casas').replaceChildren(...Array.from({ length: NUM_BAUS }, (_, i) => {
+    const n = i + 1;
+    const casa = document.createElement('div');
+    casa.className = 'casa';
+    casa.setAttribute('role', 'listitem');
+    if (estado.abertos[n]) {
+      const img = document.createElement('img');
+      img.src = `baus/mini/bau${n}.png`;
+      img.alt = `Baú ${n} aberto`;
+      const num = document.createElement('b');
+      num.textContent = n;
+      casa.append(img, num);
+    } else casa.setAttribute('aria-label', `Baú ${n} ainda não aberto`);
+    return casa;
+  }));
+}
+
 // Chamado quando a câmera reconhece um baú (ou quando o jogador toca no modo manual)
 function lerBau(n, peloNumero = false) {
   if (estado.modalAberto || estado.cancelarAnim) return;
@@ -202,6 +222,7 @@ async function abrirBau(n) {
   relogio();
   if (!completa) return;
   estado.abertos[n] = true;
+  desenharCasas();
   abrirPergunta(n);
 }
 
@@ -287,8 +308,39 @@ function desenharSemVerde(ctx, video, canvas) {
   ctx.putImageData(img, 0, 0);
 }
 
+/* ---------- sons de acerto, erro e fim de partida (gerados na hora, funcionam offline) ---------- */
+let somCtx = null;
+const SONS = { // [frequência em Hz, início em s, duração em s]
+  acerto: { onda: 'triangle', notas: [[660, 0, .14], [880, .11, .14], [1320, .22, .4]] },
+  erro: { onda: 'sawtooth', notas: [[196, 0, .22], [147, .2, .45]] },
+  fim: { onda: 'triangle', notas: [[523, 0, .18], [659, .17, .18], [784, .34, .18], [1047, .51, .25],
+    [784, .76, .15], [1047, .9, .9], [659, .9, .9], [523, .9, .9]] },
+};
+function tocarSom(nome) {
+  if (!somCtx) return;
+  somCtx.resume();
+  const { onda, notas } = SONS[nome];
+  for (const [freq, inicio, dura] of notas) {
+    const t = somCtx.currentTime + inicio;
+    const osc = somCtx.createOscillator();
+    const vol = somCtx.createGain();
+    osc.type = onda;
+    osc.frequency.value = freq;
+    vol.gain.setValueAtTime(0.0001, t);
+    vol.gain.exponentialRampToValueAtTime(onda === 'sawtooth' ? 0.14 : 0.25, t + 0.02);
+    vol.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+    osc.connect(vol).connect(somCtx.destination);
+    osc.start(t);
+    osc.stop(t + dura);
+  }
+}
+
 // iPhone só deixa tocar com som um elemento que já recebeu play() dentro de um toque.
 function destravarSom() {
+  try {
+    somCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    somCtx.resume();
+  } catch (e) { console.warn(e); }
   for (const el of [$('anim-video'), $('anim-som')]) {
     if (!el.paused) continue;
     el.muted = false;
@@ -393,6 +445,7 @@ function responder(n, escolhida, opcoes, box) {
     fb.textContent = 'Você errou e não ganhou ponto!! Vá para o próximo baú';
   }
   fb.classList.remove('oculto');
+  tocarSom(escolhida.certa ? 'acerto' : 'erro');
   atualizarPlacar();
   desenharGrade();
   const fim = Object.keys(estado.respondidos).length >= totalPerguntas();
@@ -434,6 +487,7 @@ function botaoFechar() {
 }
 
 function finalizar() {
+  tocarSom('fim');
   clearInterval(estado.timer);
   pararAR();
   const tempo = Math.floor((Date.now() - estado.inicio) / 1000);

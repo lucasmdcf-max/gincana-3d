@@ -70,6 +70,18 @@ summary.btn-sec::-webkit-details-marker{display:none}
   background:rgba(20,24,40,.8);color:var(--ouro);font:700 .95rem Cinzel,Georgia,serif;pointer-events:none}
 .marca img{width:36px;height:36px;border-radius:50%}
 .lendo>.marca{display:flex}
+/* casas dos baús: centro do rodapé, entre o logo e o botão (115px de cada lado) */
+.casas{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));
+  width:min(560px,calc(100% - 2 * (115px + max(env(safe-area-inset-left),env(safe-area-inset-right)))));
+  display:none;grid-template-columns:repeat(10,1fr);gap:4px;pointer-events:none}
+.casa{position:relative;aspect-ratio:1;border-radius:9px;border:2px dashed rgba(242,193,78,.75);background:rgba(20,24,40,.55)}
+.casa:has(img){border:2px solid var(--ouro);box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.casa img{width:100%;height:100%;object-fit:cover;border-radius:7px;display:block}
+.casa b{position:absolute;right:-2px;bottom:-2px;min-width:17px;padding:0 3px;border-radius:7px 0 9px 0;text-align:center;
+  background:#f9edc9;color:#4a2c14;font:700 .75rem/17px Cinzel,Georgia,serif}
+.lendo>.casas{display:grid}
+/* abaixo disso o nome ao lado do logo invadiria as casas */
+@media (max-width:1100px){.marca{padding-right:3px}.marca span{display:none}}
 #ar-container{position:absolute;inset:0;z-index:1;overflow:hidden}
 /* tamanho e posição do vídeo/canvas são do MindAR (preenche a tela e mantém o alinhamento): não sobrepor */
 .aviso-ar{position:absolute;z-index:3;left:70px;right:70px;top:calc(45% + 27vmin);text-align:center;pointer-events:none;
@@ -103,7 +115,7 @@ summary.btn-sec::-webkit-details-marker{display:none}
   color:#4a2c14;border:3px double #7a4f14;font:500 1.1rem/1.35 "EB Garamond",Georgia,serif}
 .painel-ajuda h2{margin:0;text-align:center;font-family:Cinzel,Georgia,serif}
 .painel-ajuda ol{margin:8px 0;padding-left:22px}
-#tela-jogo:has(#modal-pergunta:not(.oculto)) :is(#btn-ajuda,.base,.marca){display:none}
+#tela-jogo:has(#modal-pergunta:not(.oculto)) :is(#btn-ajuda,.base,.marca,.casas){display:none}
 #tela-jogo:has(#modal-pergunta:not(.oculto))>.mira{display:none!important}
 .painel-manual{position:absolute;z-index:7;left:0;right:0;bottom:0;
   max-height:calc(100% - 72px - env(safe-area-inset-top));overflow-y:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));
@@ -117,7 +129,7 @@ summary.btn-sec::-webkit-details-marker{display:none}
 .anim-bau{position:absolute;z-index:8;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .anim-bau video,.anim-bau canvas{width:min(92vw,72vh);height:min(92vw,72vh);object-fit:contain}
 .anim-bau video.so-fonte{position:absolute;width:2px;height:2px;opacity:0}
-.animando .aviso-ar,.animando .aviso-camera,.animando>.mira,.animando>.marca,.animando>.base{visibility:hidden}
+.animando .aviso-ar,.animando .aviso-camera,.animando>.mira,.animando>.marca,.animando>.casas,.animando>.base{visibility:hidden}
 /* pergunta: cartão de pergaminho que sai do baú (tamanho, fonte e folga são calculados em app.js) */
 .modal{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;
   padding:calc(58px + env(safe-area-inset-top)) max(64px,calc(62px + env(safe-area-inset-right))) max(8px,env(safe-area-inset-bottom)) max(64px,calc(62px + env(safe-area-inset-left)));
