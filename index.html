@@ -129,10 +129,14 @@
   <div class="base">
     <button id="btn-manual" class="btn-mini largo" aria-label="Sem câmera: escolher baú">Pelo nº</button>
   </div>
-  <div id="painel-manual" class="painel-manual oculto">
-    <p>Toque no número do baú</p>
-    <div id="grade-baus" class="grade"></div>
-    <button id="btn-fechar-manual" class="btn-link">Fechar</button>
+  <div id="painel-manual" class="painel-manual fundo-jeru oculto" role="dialog" aria-label="Escolher o baú">
+    <div class="papiro">
+      <div class="papiro-miolo">
+        <p>Toque no número do baú</p>
+        <div id="grade-baus" class="grade"></div>
+        <button id="btn-fechar-manual" class="btn-fechar">Fechar</button>
+      </div>
+    </div>
   </div>
 
   <!-- ANIMAÇÃO DO BAÚ ABRINDO (antes da pergunta) -->
@@ -159,25 +163,35 @@
 </section>
 
 <!-- FINAL -->
-<section id="tela-final" class="tela">
-  <div class="card">
-    <h1>Fim da Gincana!</h1>
-    <p class="sub" id="final-tema"></p>
-    <div class="final-num"><span id="final-pontos">0</span><small>pontos</small></div>
-    <p>Acertos: <strong id="final-acertos"></strong> &middot; Tempo: <strong id="final-tempo"></strong></p>
-    <p id="final-recorde" class="recorde oculto">Novo recorde!</p>
-    <button id="btn-de-novo" class="btn">Jogar de novo</button>
-    <button id="btn-temas" class="btn-link">Escolher outro tema</button>
+<section id="tela-final" class="tela fundo-jeru">
+  <div class="papiro">
+    <img id="final-img" class="final-foto" alt="">
+    <div class="papiro-miolo">
+      <h1>Fim da Gincana!</h1>
+      <p id="final-tema"></p>
+      <div class="final-num"><span id="final-pontos">0</span><small>pontos</small></div>
+      <p>Acertos: <strong id="final-acertos"></strong> &middot; Tempo: <strong id="final-tempo"></strong></p>
+      <p id="final-recorde" class="recorde oculto">Novo recorde!</p>
+      <div class="final-botoes">
+        <button id="btn-de-novo" class="btn-ouro">Jogar de novo</button>
+        <button id="btn-temas" class="btn-ouro">Escolher outro tema</button>
+      </div>
+    </div>
+    <img class="final-tesouro" src="assets/pilha-tesouro.webp" alt="">
   </div>
 </section>
 
 <div id="toast" class="toast oculto"></div>
 
 <!-- CELULAR EM PÉ: pede para girar (some sozinho ao deitar) -->
-<div id="gire" class="gire" role="alert">
-  <div class="celular" aria-hidden="true"><i></i></div>
-  <h2>Gire o celular para jogar</h2>
-  <p>A Gincana 3D é jogada com o celular deitado</p>
+<div id="gire" class="gire fundo-jeru" role="alert">
+  <div class="papiro">
+    <div class="papiro-miolo">
+      <video id="gire-video" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
+      <h2>Gire o celular para jogar</h2>
+      <p>A Gincana 3D é jogada com o celular deitado</p>
+    </div>
+  </div>
 </div>
 
 <script type="module" src="app.js"></script>

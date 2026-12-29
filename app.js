@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 13; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 14; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
@@ -553,6 +553,22 @@ async function carregarAnimacao() {
   } catch (e) { console.warn(e); }
 }
 
+// Vídeo do "gire o celular": inteiro na memória (o <video> pede por partes, e isso não passa pelo cache offline).
+// Só toca com o celular em pé.
+async function prepararVideoGire() {
+  const video = $('gire-video');
+  video.muted = true;
+  const tocar = () => { if (EM_PE.matches) video.play().catch(() => {}); else video.pause(); };
+  EM_PE.addEventListener('change', tocar);
+  video.addEventListener('loadeddata', tocar);
+  document.addEventListener('visibilitychange', tocar);
+  $('gire').addEventListener('click', tocar);
+  try {
+    const resp = await fetch('assets/celular-girando.mp4');
+    if (resp.ok) video.src = URL.createObjectURL(await resp.blob());
+  } catch (e) { console.warn(e); }
+}
+
 function abrirPergunta(n) {
   const p = estado.tema.perguntas[n - 1];
   estado.modalAberto = true;
@@ -690,6 +706,7 @@ function finalizar() {
   lista.sort((a, b) => b.pontos - a.pontos || a.tempo - b.tempo);
   r[estado.tema.id] = lista.slice(0, 5);
   salvarRanking(r);
+  $('final-img').src = imagemTema(estado.tema);
   $('final-tema').textContent = estado.tema.nome;
   $('final-pontos').textContent = estado.pontos;
   $('final-acertos').textContent = `${acertos}/${totalPerguntas()}`;
@@ -821,6 +838,7 @@ async function init() {
   $('btn-ajuda').addEventListener('click', () => $('painel-ajuda').classList.remove('oculto'));
   $('btn-fechar-ajuda').addEventListener('click', () => $('painel-ajuda').classList.add('oculto'));
   $('gire').addEventListener('click', deitarTela);
+  prepararVideoGire();
   EM_PE.addEventListener('change', mudouPosicao);
   iniciarTermos();
   carregarAnimacao();
