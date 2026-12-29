@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 12; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 13; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
