@@ -66,6 +66,7 @@ summary.btn-sec::-webkit-details-marker{display:none}
   color:var(--ouro);font-size:1.2rem;font-weight:700;cursor:pointer}
 .grade button.acertou{background:var(--ok);color:#fff;border-color:var(--ok)}
 .grade button.errou{background:var(--erro);color:#fff;border-color:var(--erro)}
+.versao{margin:10px 0 0;text-align:center;font-size:.75rem;color:var(--mut)}
 .anim-bau{position:absolute;z-index:8;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .anim-bau video,.anim-bau canvas{width:min(92vw,72vh);height:min(92vw,72vh);object-fit:contain}
 .anim-bau video.so-fonte{position:absolute;width:2px;height:2px;opacity:0}

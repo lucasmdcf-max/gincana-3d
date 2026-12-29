@@ -2,6 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
+const VERSAO_APP = 7; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
@@ -472,6 +473,28 @@ async function init() {
   });
   iniciarTermos();
   carregarAnimacao();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
+  $('versao').textContent = `Versão ${VERSAO_APP}`;
+  manterAtualizado();
+}
+
+// Procura versão nova ao abrir e sempre que o app volta para a tela; quando ela assume,
+// recarrega sozinho, mas nunca no meio de uma partida.
+function manterAtualizado() {
+  if (!('serviceWorker' in navigator)) return;
+  const sw = navigator.serviceWorker;
+  const jaTinha = !!sw.controller;
+  let pendente = false;
+  const recarregar = () => {
+    if (pendente && !$('tela-jogo').classList.contains('ativa')) { pendente = false; location.reload(); }
+  };
+  sw.addEventListener('controllerchange', () => { if (jaTinha) { pendente = true; recarregar(); } });
+  sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      reg.update().catch(() => {});
+      recarregar();
+    });
+  }).catch(console.warn);
+  document.addEventListener('click', (e) => { if (e.target.closest('#btn-temas, #btn-sair')) setTimeout(recarregar, 0); });
 }
 init();
