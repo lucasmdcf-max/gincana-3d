@@ -67,13 +67,39 @@
 
 <!-- JOGO -->
 <section id="tela-jogo" class="tela">
-  <div class="topo">
-    <button id="btn-sair" class="btn-mini" aria-label="Sair">&#10005;</button>
+  <div class="hud">
+    <div class="placar relogio">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><path d="M20 9v11l8 6M20 5v3M20 32v3M5 20h3M32 20h3"/></svg>
+      <span class="rot">Tempo</span><strong id="tempo">00:00</strong>
+    </div>
     <div class="placar"><span class="rot">Pontos</span><strong id="pontos">0</strong></div>
     <div class="placar"><span class="rot">Baús</span><strong id="progresso">0/10</strong></div>
-    <div class="placar"><span class="rot">Tempo</span><strong id="tempo">00:00</strong></div>
+  </div>
+  <div class="botoes-lado">
+    <button id="btn-sair" class="btn-redondo" aria-label="Sair">&#10005;</button>
+    <button id="btn-ajuda" class="btn-redondo" aria-label="Como funciona">?</button>
   </div>
   <div id="ar-container"></div>
+  <div class="mira" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="marca" aria-hidden="true"><img src="icons/icon-192.png" alt=""><span>Gincana 3D</span></div>
+  <div id="carregando" class="carregando oculto" role="status">
+    <div class="selo"><div class="mira" aria-hidden="true"><i></i><i></i><i></i><i></i></div><img src="icons/icon-192.png" alt=""></div>
+    <p>Preparando a câmera</p>
+    <div class="barra" aria-hidden="true"><b></b></div>
+    <small>Os baús já vão aparecer&hellip;</small>
+  </div>
+  <div id="painel-ajuda" class="painel-ajuda oculto">
+    <div class="folha">
+      <h2>Como funciona</h2>
+      <ol>
+        <li>Aponte a câmera para um baú, dentro da moldura.</li>
+        <li>Responda a pergunta: cada acerto vale 100 pontos.</li>
+        <li>Procure outro baú até abrir todos.</li>
+        <li>Sem câmera? Use o botão e toque no número do baú.</li>
+      </ol>
+      <button id="btn-fechar-ajuda" class="btn">Entendi</button>
+    </div>
+  </div>
   <div id="aviso-ar" class="aviso-ar">Você pode escolher qualquer baú para começar</div>
   <div id="aviso-camera" class="aviso-camera oculto">
     <p id="aviso-camera-txt"></p>
@@ -126,6 +152,13 @@
 </section>
 
 <div id="toast" class="toast oculto"></div>
+
+<!-- CELULAR EM PÉ: pede para girar (some sozinho ao deitar) -->
+<div id="gire" class="gire" role="alert">
+  <div class="celular" aria-hidden="true"><i></i></div>
+  <h2>Gire o celular para jogar</h2>
+  <p>A Gincana 3D é jogada com o celular deitado</p>
+</div>
 
 <script type="module" src="app.js"></script>
 </body>

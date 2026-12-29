@@ -2,10 +2,12 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 8; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 9; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
+const TOQUE = matchMedia('(pointer: coarse)');
+const EM_PE = matchMedia('(orientation: portrait) and (pointer: coarse)'); // mesma regra de .gire no CSS
 
 const estado = {
   temas: [],
@@ -21,6 +23,8 @@ const estado = {
   peloNumero: false, // a pergunta atual foi aberta pela grade de números
   abertos: {},       // baús cuja animação já tocou nesta partida
   cancelarAnim: null, // função enquanto a animação do baú está tocando
+  paradoDesde: 0,     // cronômetro parado (animação do baú ou celular em pé)
+  retomarCamera: false, // câmera desligada porque o celular ficou em pé
 };
 
 // O Safari (todo navegador de iPhone/iPad) toca WebM mas ignora a transparência:
@@ -62,6 +66,24 @@ function embaralhar(arr) {
 const lerRanking = () => { try { return JSON.parse(localStorage.getItem('gincana-ranking') || '{}'); } catch { return {}; } };
 const salvarRanking = (r) => { try { localStorage.setItem('gincana-ranking', JSON.stringify(r)); } catch {} };
 
+/* ---------- paisagem ---------- */
+// Só funciona dentro de um toque. Onde não há suporte (iPhone), a tela "gire o celular" segura.
+function deitarTela() {
+  if (!TOQUE.matches) return;
+  const travar = () => screen.orientation?.lock?.('landscape')?.catch(() => {});
+  const el = document.documentElement;
+  if (document.fullscreenElement || !el.requestFullscreen) return travar();
+  el.requestFullscreen({ navigationUI: 'hide' }).then(travar).catch(() => {});
+}
+function mudouPosicao() {
+  relogio();
+  if (EM_PE.matches) {
+    if (estado.mind) { pararAR(); estado.retomarCamera = true; }
+  } else if (estado.retomarCamera && $('tela-jogo').classList.contains('ativa')) {
+    iniciarAR();
+  }
+}
+
 /* ---------- termos ---------- */
 function iniciarTermos() {
   let aceitou = false;
@@ -71,6 +93,7 @@ function iniciarTermos() {
   $('btn-aceitar').addEventListener('click', () => {
     try { localStorage.setItem('gincana-termos', '1'); } catch {}
     destravarSom();
+    deitarTela();
     irParaTemas();
   });
 }
@@ -110,16 +133,19 @@ function desenharRanking() {
 function iniciarJogo(tema) {
   estado.cancelarAnim?.();
   destravarSom(); // sempre chamado por um toque do jogador
+  deitarTela();
   estado.tema = tema;
   estado.abertos = {};
   estado.respondidos = {};
   estado.pontos = 0;
   estado.modalAberto = false;
   estado.inicio = Date.now();
-  atualizarPlacar();
+  estado.paradoDesde = 0;
+  relogio();
   desenharGrade();
   pararAR();
   $('painel-manual').classList.add('oculto');
+  $('painel-ajuda').classList.add('oculto');
   $('modal-pergunta').classList.add('oculto');
   mostrarTela('tela-jogo');
   clearInterval(estado.timer);
@@ -130,7 +156,14 @@ function totalPerguntas() { return Math.min(NUM_BAUS, estado.tema.perguntas.leng
 function atualizarPlacar() {
   $('pontos').textContent = estado.pontos;
   $('progresso').textContent = `${Object.keys(estado.respondidos).length}/${totalPerguntas()}`;
-  if (!estado.cancelarAnim) $('tempo').textContent = fmtTempo(Math.floor((Date.now() - estado.inicio) / 1000));
+  if (!estado.paradoDesde) $('tempo').textContent = fmtTempo(Math.floor((Date.now() - estado.inicio) / 1000));
+}
+// O tempo parado não conta no cronômetro nem no ranking.
+function relogio() {
+  const parado = EM_PE.matches || !!estado.cancelarAnim;
+  if (parado) estado.paradoDesde ||= Date.now();
+  else if (estado.paradoDesde) { estado.inicio += Date.now() - estado.paradoDesde; estado.paradoDesde = 0; }
+  if (estado.tema) atualizarPlacar();
 }
 function desenharGrade() {
   const g = $('grade-baus');
@@ -163,10 +196,10 @@ function lerBau(n, peloNumero = false) {
 
 /* ---------- animação do baú abrindo ---------- */
 async function abrirBau(n) {
-  const comeco = Date.now();
-  const completa = await animarBau();
-  estado.inicio += Date.now() - comeco; // a animação não conta no cronômetro nem no ranking
-  atualizarPlacar();
+  const animacao = animarBau();
+  relogio();
+  const completa = await animacao;
+  relogio();
   if (!completa) return;
   estado.abertos[n] = true;
   abrirPergunta(n);
@@ -389,6 +422,7 @@ function abrirGrade() {
 }
 // "✕": fecha primeiro o que estiver aberto (pergunta ou grade); na tela da câmera, sai do jogo.
 function botaoFechar() {
+  if (!$('painel-ajuda').classList.contains('oculto')) return $('painel-ajuda').classList.add('oculto');
   if (estado.cancelarAnim) {
     estado.cancelarAnim();
     if (estado.peloNumero) abrirGrade();
@@ -462,7 +496,10 @@ async function prepararCamera() {
 async function iniciarAR() {
   const geracao = ++estado.geracaoAR;
   caixaCamera(null);
-  if (!estado.modalAberto) mostrarAviso('Abrindo a câmera…');
+  $('aviso-ar').classList.add('oculto');
+  if (EM_PE.matches) { estado.retomarCamera = true; return; } // começa quando deitar
+  estado.retomarCamera = false;
+  $('carregando').classList.remove('oculto');
   try {
     const existe = await fetch('targets.mind', { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
     if (!existe) throw new Error('targets.mind indisponível');
@@ -483,17 +520,28 @@ async function iniciarAR() {
     estado.mind = mind;
     await mind.start();
     if (geracao !== estado.geracaoAR) return descartarAR(mind); // saiu enquanto a câmera abria
+    // Se a câmera mudar de formato (girou), o reconhecimento precisa recomeçar.
+    const formato = `${mind.video.videoWidth}x${mind.video.videoHeight}`;
+    mind.video.addEventListener('resize', () => {
+      if (geracao === estado.geracaoAR && `${mind.video.videoWidth}x${mind.video.videoHeight}` !== formato) { pararAR(); iniciarAR(); }
+    });
+    $('carregando').classList.add('oculto');
+    $('tela-jogo').classList.add('lendo');
     if (!estado.modalAberto) mostrarAviso(Object.keys(estado.respondidos).length ? 'Procure outro baú' : 'Você pode escolher qualquer baú para começar');
     mind.renderer.setAnimationLoop(() => mind.renderer.render(mind.scene, mind.camera));
   } catch (e) {
     console.error(e);
     if (geracao !== estado.geracaoAR) return;
     estado.mind = null;
+    $('carregando').classList.add('oculto');
     caixaCamera(MSG_SEM_CAMERA);
   }
 }
 function pararAR() {
   estado.geracaoAR++;
+  estado.retomarCamera = false;
+  $('carregando').classList.add('oculto');
+  $('tela-jogo').classList.remove('lendo');
   const m = estado.mind;
   estado.mind = null;
   if (m) descartarAR(m);
@@ -517,6 +565,10 @@ async function init() {
   $('btn-limpar-ranking').addEventListener('click', () => {
     if (confirm('Apagar o ranking deste aparelho?')) { salvarRanking({}); desenharRanking(); }
   });
+  $('btn-ajuda').addEventListener('click', () => $('painel-ajuda').classList.remove('oculto'));
+  $('btn-fechar-ajuda').addEventListener('click', () => $('painel-ajuda').classList.add('oculto'));
+  $('gire').addEventListener('click', deitarTela);
+  EM_PE.addEventListener('change', mudouPosicao);
   iniciarTermos();
   carregarAnimacao();
   $('versao').textContent = `Versão ${VERSAO_APP}`;
