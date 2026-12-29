@@ -41,27 +41,46 @@
 
 <!-- TEMAS -->
 <section id="tela-temas" class="tela">
-  <div class="card">
+  <header class="menu-topo">
+    <button id="btn-como" class="btn-canto">Como funciona</button>
     <h1>Escolha o tema</h1>
-    <p class="sub">Espalhe os cartões (baús), aponte a câmera para eles e responda as perguntas.</p>
-    <div class="ajuda">
-      <details>
-        <summary class="btn-sec">&#9654; Como funciona</summary>
-        <ol>
-          <li>Baixe os marcadores, imprima as 5 folhas e recorte os 10 baús.</li>
-          <li>Esconda ou espalhe os baús pelo espaço.</li>
-          <li>Escolha um tema, ligue a câmera e aponte para um baú.</li>
-          <li>Responda a pergunta: cada acerto vale 100 pontos.</li>
-          <li>Sem câmera? Toque no número do baú.</li>
-        </ol>
-      </details>
-      <a class="btn-sec" href="marcadores.pdf" download="gincana-3d-marcadores.pdf">&#11015; Baixar marcadores</a>
+    <button id="btn-som" class="btn-canto btn-som" aria-label="Música do menu" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="corte" d="M3 3l18 18"/></svg>
+    </button>
+  </header>
+  <div id="carrossel" class="carrossel" role="group" aria-roledescription="carrossel" aria-label="Temas"></div>
+  <footer class="menu-base">
+    <a id="btn-marcadores" class="btn-canto" href="marcadores.pdf" download="gincana-3d-marcadores.pdf">&#11015; Baixar marcadores</a>
+    <div class="escolha">
+      <p id="tema-nome" aria-live="polite"></p>
+      <button id="btn-jogar-tema" class="btn">Jogar</button>
+      <div id="pontinhos" class="pontinhos"></div>
     </div>
-    <div id="lista-temas" class="lista"></div>
-    <h3>Melhores resultados</h3>
-    <div id="ranking" class="ranking"></div>
-    <button id="btn-limpar-ranking" class="btn-link">Limpar ranking</button>
-    <p id="versao" class="versao"></p>
+    <div class="canto-dir">
+      <button id="btn-ranking" class="btn-canto">&#9733; Ranking</button>
+      <p id="versao" class="versao"></p>
+    </div>
+  </footer>
+  <div id="painel-como" class="painel-ajuda painel-menu oculto" role="dialog" aria-label="Como funciona">
+    <div class="folha">
+      <h2>Como funciona</h2>
+      <ol>
+        <li>Baixe os marcadores, imprima as 5 folhas e recorte os 10 baús.</li>
+        <li>Esconda ou espalhe os baús pelo espaço.</li>
+        <li>Escolha um tema, ligue a câmera e aponte para um baú.</li>
+        <li>Responda a pergunta: cada acerto vale 100 pontos.</li>
+        <li>Sem câmera? Toque no número do baú.</li>
+      </ol>
+      <button class="btn fechar">Entendi</button>
+    </div>
+  </div>
+  <div id="painel-ranking" class="painel-ajuda painel-menu oculto" role="dialog" aria-label="Melhores resultados">
+    <div class="folha">
+      <h2>Melhores resultados</h2>
+      <div id="ranking" class="ranking"></div>
+      <button id="btn-limpar-ranking" class="btn-link">Limpar ranking</button>
+      <button class="btn fechar">Fechar</button>
+    </div>
   </div>
 </section>
 

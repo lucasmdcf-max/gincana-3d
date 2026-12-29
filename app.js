@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 10; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 11; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
@@ -42,6 +42,7 @@ const MSG_PEDIR_CAMERA = 'Para reconhecer os baús, o jogo precisa da câmera. N
 function mostrarTela(id) {
   document.querySelectorAll('.tela').forEach((t) => t.classList.remove('ativa'));
   $(id).classList.add('ativa');
+  atualizarMusica();
 }
 function toast(msg, ms = 2200) {
   const t = $('toast');
@@ -98,20 +99,205 @@ function iniciarTermos() {
   });
 }
 
-/* ---------- temas ---------- */
-function irParaTemas() {
-  const box = $('lista-temas');
-  box.innerHTML = '';
-  estado.temas.forEach((t) => {
+/* ---------- temas: carrossel em roda ---------- */
+const roda = {
+  pos: 0,     // posição atual (fracionária durante o giro)
+  alvo: 0,    // inteiro onde a roda vai encaixar
+  quadro: 0,
+  passo: 200, // distância em px entre o centro e o vizinho
+  cartas: [],
+};
+const resto = (v, n) => ((v % n) + n) % n;
+const atual = () => resto(roda.alvo, roda.cartas.length);
+const imagemTema = (t) => `assets/temas/tema-${t.id.normalize('NFD').replace(/[\u0300-\u036f]/g, '')}.jpg`;
+
+function montarCarrossel() {
+  roda.cartas = estado.temas.map((t, i) => {
     const b = document.createElement('button');
-    b.className = 'tema' + (t.padrao ? ' padrao' : '');
-    b.innerHTML = `<span>${t.nome}</span><small>${t.perguntas.length} perguntas</small>`;
-    b.addEventListener('click', () => iniciarJogo(t));
-    box.appendChild(b);
+    b.className = 'carta';
+    b.setAttribute('aria-label', t.nome);
+    const img = document.createElement('img');
+    img.src = imagemTema(t);
+    img.alt = '';
+    img.draggable = false;
+    b.appendChild(img);
+    b.addEventListener('click', () => (i === atual() ? iniciarJogo(t) : irPara(i)));
+    return b;
   });
+  $('carrossel').replaceChildren(...roda.cartas);
+  $('pontinhos').replaceChildren(...estado.temas.map((t, i) => {
+    const p = document.createElement('button');
+    p.setAttribute('aria-label', t.nome);
+    p.addEventListener('click', () => irPara(i));
+    return p;
+  }));
+  roda.pos = roda.alvo = Math.max(0, estado.temas.findIndex((t) => t.padrao));
+  marcarAtual();
+  arrastarCarrossel();
+  $('btn-jogar-tema').addEventListener('click', () => iniciarJogo(estado.temas[atual()]));
+  addEventListener('keydown', (e) => {
+    const passo = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!passo || !$('tela-temas').classList.contains('ativa') || document.querySelector('.painel-menu:not(.oculto)')) return;
+    e.preventDefault();
+    girar(roda.alvo + passo);
+  });
+}
+// Gira até o tema i pelo lado mais curto (a roda dá a volta completa).
+function irPara(i) {
+  const n = roda.cartas.length;
+  girar(roda.alvo + resto(i - atual() + Math.floor(n / 2), n) - Math.floor(n / 2));
+}
+function girar(alvo) {
+  roda.alvo = alvo;
+  marcarAtual();
+  cancelAnimationFrame(roda.quadro);
+  let antes = performance.now();
+  const andar = (agora) => {
+    const k = 1 - Math.exp(-Math.max(0, agora - antes) / 90); // freia suave ao chegar
+    antes = agora;
+    roda.pos += (roda.alvo - roda.pos) * k;
+    if (Math.abs(roda.alvo - roda.pos) < 0.002) roda.pos = roda.alvo;
+    desenharRoda();
+    if (roda.pos !== roda.alvo) roda.quadro = requestAnimationFrame(andar);
+  };
+  roda.quadro = requestAnimationFrame(andar);
+}
+function marcarAtual() {
+  const i = atual();
+  $('tema-nome').textContent = estado.temas[i].nome;
+  roda.cartas.forEach((c, k) => {
+    c.classList.toggle('centro', k === i);
+    c.tabIndex = k === i ? 0 : -1;
+  });
+  [...$('pontinhos').children].forEach((p, k) => p.setAttribute('aria-current', k === i ? 'true' : 'false'));
+}
+// O tamanho do card sai do espaço livre, para caber com folga em qualquer tela deitada.
+function medirRoda() {
+  const box = $('carrossel');
+  const w = box.clientWidth;
+  const h = box.clientHeight;
+  if (!w || !h) return;
+  const altura = Math.floor(Math.min(h * 0.94, 540, w * 0.56));
+  const largura = Math.round(altura * 0.55);
+  box.style.setProperty('--carta-l', `${largura}px`);
+  box.style.setProperty('--carta-a', `${altura}px`);
+  roda.passo = Math.min(largura * 1.02, (w - largura * 0.7) / 4);
+  desenharRoda();
+}
+function desenharRoda() {
+  const n = roda.cartas.length;
+  roda.cartas.forEach((c, i) => {
+    const d = resto(i - roda.pos + n / 2, n) - n / 2; // de -n/2 a n/2, 0 = centro
+    const a = Math.abs(d);
+    const lado = Math.sign(d);
+    const x = lado * roda.passo * (a <= 1 ? a * 1.08 : 1.08 + (a - 1) * 0.86);
+    c.style.transform = `translate(-50%,-50%) translateX(${x}px) rotateY(${-lado * Math.min(a, 2) * 24}deg) scale(${1 - Math.min(a, 2.5) * 0.15})`;
+    c.style.filter = `brightness(${1 - Math.min(a, 2) * 0.2})`;
+    c.style.opacity = Math.max(0, Math.min(1, (n / 2 - a) * 2)); // some ao passar para o outro lado
+    c.style.zIndex = 10 - Math.round(a * 3);
+  });
+}
+// Dedo ou mouse: a roda acompanha e, ao soltar, encaixa no máximo um tema adiante.
+function arrastarCarrossel() {
+  const box = $('carrossel');
+  let g = null;
+  let arrastou = false;
+  box.addEventListener('pointerdown', (e) => {
+    if (e.button || g) return;
+    cancelAnimationFrame(roda.quadro);
+    arrastou = false;
+    g = { id: e.pointerId, x: e.clientX, de: roda.alvo, pos: roda.pos, ux: e.clientX, ut: e.timeStamp, v: 0 };
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x;
+    if (!arrastou) {
+      if (Math.abs(dx) < 8) return;
+      arrastou = true;
+      box.setPointerCapture(e.pointerId);
+    }
+    if (e.timeStamp > g.ut) g.v = (e.clientX - g.ux) / (e.timeStamp - g.ut);
+    g.ux = e.clientX;
+    g.ut = e.timeStamp;
+    roda.pos = Math.max(g.de - 1.2, Math.min(g.de + 1.2, g.pos - dx / roda.passo));
+    desenharRoda();
+  });
+  const soltar = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    let alvo = g.de;
+    if (arrastou) {
+      const impulso = e.timeStamp - g.ut < 100 ? (-g.v * 160) / roda.passo : 0; // inércia leve
+      const fim = roda.pos + impulso - g.de;
+      if (Math.abs(fim) > 0.22) alvo += Math.sign(fim);
+    }
+    g = null;
+    girar(alvo);
+  };
+  box.addEventListener('pointerup', soltar);
+  box.addEventListener('pointercancel', soltar);
+  // o clique que o navegador dispara depois de um arrasto não conta como toque no card
+  box.addEventListener('click', (e) => { if (arrastou && e.detail) { e.stopPropagation(); e.preventDefault(); arrastou = false; } }, true);
+}
+function irParaTemas() {
+  if (!roda.cartas.length) montarCarrossel();
   desenharRanking();
   mostrarTela('tela-temas');
+  medirRoda();
 }
+
+/* ---------- música do menu ---------- */
+// Toca por Web Audio (arquivo inteiro na memória): loop sem emenda e funciona offline pelo cache.
+const MUSICA = 'assets/temas/musica-menu-temas.mp3';
+const VOLUME_MUSICA = 0.3;
+const musica = { ligada: true, tocou: false, buffer: null, baixando: null, no: null };
+try { musica.ligada = localStorage.getItem('gincana-musica') !== '0'; } catch {}
+
+const querMusica = () => musica.ligada && musica.tocou && !document.hidden && $('tela-temas').classList.contains('ativa');
+async function atualizarMusica() {
+  if (!somCtx) return; // antes do primeiro toque não há som
+  if (!querMusica()) return pararMusica();
+  somCtx.resume().catch(() => {});
+  if (musica.no) return;
+  try {
+    musica.baixando ||= fetch(MUSICA)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((d) => new Promise((ok, falha) => somCtx.decodeAudioData(d, ok, falha)));
+    musica.buffer = await musica.baixando;
+  } catch (e) { musica.baixando = null; return console.warn(e); }
+  if (musica.no || !querMusica()) return;
+  const fonte = somCtx.createBufferSource();
+  const vol = somCtx.createGain();
+  fonte.buffer = musica.buffer;
+  fonte.loop = true;
+  vol.gain.setValueAtTime(0.0001, somCtx.currentTime);
+  vol.gain.linearRampToValueAtTime(VOLUME_MUSICA, somCtx.currentTime + 0.6);
+  fonte.connect(vol).connect(somCtx.destination);
+  fonte.start();
+  musica.no = { fonte, vol };
+}
+function pararMusica() {
+  if (!musica.no) return;
+  const { fonte, vol } = musica.no;
+  musica.no = null;
+  const t = somCtx.currentTime;
+  vol.gain.cancelScheduledValues(t);
+  vol.gain.setValueAtTime(vol.gain.value, t);
+  vol.gain.linearRampToValueAtTime(0.0001, t + 0.35);
+  fonte.stop(t + 0.36);
+}
+function primeiroToque() {
+  musica.tocou = true;
+  ligarContexto();
+  atualizarMusica();
+}
+function desenharBotaoSom() { $('btn-som').setAttribute('aria-pressed', String(musica.ligada)); }
+function alternarMusica() {
+  musica.ligada = !musica.ligada;
+  try { localStorage.setItem('gincana-musica', musica.ligada ? '1' : '0'); } catch {}
+  desenharBotaoSom();
+  primeiroToque();
+}
+
 function desenharRanking() {
   const r = lerRanking();
   const box = $('ranking');
@@ -336,11 +522,14 @@ function tocarSom(nome) {
 }
 
 // iPhone só deixa tocar com som um elemento que já recebeu play() dentro de um toque.
-function destravarSom() {
+function ligarContexto() {
   try {
     somCtx ||= new (window.AudioContext || window.webkitAudioContext)();
     somCtx.resume();
   } catch (e) { console.warn(e); }
+}
+function destravarSom() {
+  ligarContexto();
   for (const el of [$('anim-video'), $('anim-som')]) {
     if (!el.paused) continue;
     el.muted = false;
@@ -616,6 +805,16 @@ async function init() {
   $('btn-fechar-manual').addEventListener('click', () => $('painel-manual').classList.add('oculto'));
   $('btn-de-novo').addEventListener('click', () => iniciarJogo(estado.tema));
   $('btn-temas').addEventListener('click', irParaTemas);
+  $('btn-como').addEventListener('click', () => $('painel-como').classList.remove('oculto'));
+  $('btn-ranking').addEventListener('click', () => $('painel-ranking').classList.remove('oculto'));
+  document.querySelectorAll('.painel-menu').forEach((p) => p.addEventListener('click', (e) => {
+    if (e.target === p || e.target.closest('.fechar')) p.classList.add('oculto');
+  }));
+  $('btn-som').addEventListener('click', alternarMusica);
+  desenharBotaoSom();
+  for (const tipo of ['pointerup', 'click', 'keydown']) addEventListener(tipo, primeiroToque, true);
+  document.addEventListener('visibilitychange', atualizarMusica);
+  addEventListener('resize', medirRoda);
   $('btn-limpar-ranking').addEventListener('click', () => {
     if (confirm('Apagar o ranking deste aparelho?')) { salvarRanking({}); desenharRanking(); }
   });

@@ -1,11 +1,13 @@
 // Service worker: app shell em cache + cache em tempo de execução das bibliotecas (CDN) e do targets.mind
-const VERSAO = 'gincana-v10';
+const VERSAO = 'gincana-v11';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'data/temas.json', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/bau/bau-abrindo-transparente.webm', 'assets/bau/bau-abrindo-chroma.mp4',
   'assets/bau/efeito-sonoro-bau-abrindo.mp3',
   ...Array.from({ length: 10 }, (_, i) => `baus/mini/bau${i + 1}.png`),
+  'assets/temas/fundo-jerusalem-desfocado.jpg', 'assets/temas/musica-menu-temas.mp3',
+  ...['davi-golias', 'diversos', 'moises-1', 'moises-2', 'moises-3'].map((t) => `assets/temas/tema-${t}.jpg`),
   'assets/pergaminho/normal.webp', 'assets/pergaminho/alto.webp', 'assets/pergaminho/largo.webp',
 ];
 // Mesmo endereço do <link> de index.html.
