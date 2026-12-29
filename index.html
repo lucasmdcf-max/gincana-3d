@@ -39,18 +39,51 @@
   </div>
 </section>
 
+<!-- JOGADOR -->
+<section id="tela-jogador" class="tela fundo-jeru">
+  <div class="cartao-azul">
+    <form id="form-jogador" class="azul-miolo" autocomplete="off">
+      <h2>Quem vai jogar?</h2>
+      <input id="nome-jogador" type="text" maxlength="20" placeholder="Nome do jogador" aria-label="Nome do jogador" enterkeyhint="done">
+      <button type="submit" id="btn-salvar-jogador" class="btn-ouro">Salvar jogador</button>
+    </form>
+  </div>
+</section>
+
+<!-- TEMPO DA PARTIDA -->
+<section id="tela-tempo" class="tela fundo-jeru">
+  <div class="cartao-azul">
+    <form id="form-tempo" class="azul-miolo" autocomplete="off" novalidate>
+      <h2>Quanto tempo terá a partida?</h2>
+      <div class="escolhe-tempo">
+        <button type="button" id="btn-menos" class="btn-redondo" aria-label="Menos um minuto">&minus;</button>
+        <input id="tempo-min" type="number" inputmode="numeric" min="1" max="60" step="1" aria-label="Tempo em minutos" enterkeyhint="done">
+        <button type="button" id="btn-mais" class="btn-redondo" aria-label="Mais um minuto">+</button>
+      </div>
+      <p id="tempo-unidade">minutos</p>
+      <button type="submit" id="btn-comecar" class="btn-ouro">Começar</button>
+      <button type="button" id="btn-voltar-temas" class="btn-fechar">Voltar</button>
+    </form>
+  </div>
+</section>
+
 <!-- TEMAS -->
 <section id="tela-temas" class="tela">
   <header class="menu-topo">
     <button id="btn-como" class="btn-canto">Como funciona</button>
     <h1>Escolha o tema</h1>
-    <button id="btn-som" class="btn-canto btn-som" aria-label="Música do menu" aria-pressed="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="corte" d="M3 3l18 18"/></svg>
-    </button>
+    <div class="canto-som">
+      <button id="btn-som" class="btn-canto btn-som" aria-label="Música do menu" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="corte" d="M3 3l18 18"/></svg>
+      </button>
+      <button id="btn-voltar-jogador" class="btn-canto btn-som" aria-label="Voltar para o registro do jogador">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>
+      </button>
+    </div>
   </header>
   <div id="carrossel" class="carrossel" role="group" aria-roledescription="carrossel" aria-label="Temas"></div>
   <footer class="menu-base">
-    <a id="btn-marcadores" class="btn-canto" href="marcadores.pdf" download="gincana-3d-marcadores.pdf">&#11015; Baixar marcadores</a>
+    <a id="btn-marcadores" class="btn-canto" href="marcadores.pdf" download="gincana-3d-baus.pdf">&#11015; Baixar baús</a>
     <div class="escolha">
       <p id="tema-nome" aria-live="polite"></p>
       <button id="btn-jogar-tema" class="btn">Jogar</button>
@@ -65,9 +98,9 @@
     <div class="folha">
       <h2>Como funciona</h2>
       <ol>
-        <li>Baixe os marcadores, imprima as 5 folhas e recorte os 10 baús.</li>
+        <li>Baixe os baús, imprima as 5 folhas e recorte os 10 baús.</li>
         <li>Esconda ou espalhe os baús pelo espaço.</li>
-        <li>Escolha um tema, ligue a câmera e aponte para um baú.</li>
+        <li>Escolha um tema e o tempo da partida, ligue a câmera e aponte para um baú.</li>
         <li>Responda a pergunta: cada acerto vale 100 pontos.</li>
         <li>Sem câmera? Toque no número do baú.</li>
       </ol>
@@ -191,6 +224,10 @@
       <h2>Gire o celular para jogar</h2>
       <p>A Gincana 3D é jogada com o celular deitado</p>
     </div>
+  </div>
+  <div class="gire-botoes">
+    <button type="button" id="btn-gire-ok" class="btn-ouro">OK</button>
+    <button type="button" id="btn-gire-fechar" class="btn-ouro">Fechar</button>
   </div>
 </div>
 

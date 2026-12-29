@@ -2,9 +2,11 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 16; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 17; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
+const MIN_PADRAO = 5;
+const MIN_MAXIMO = 60;
 const $ = (id) => document.getElementById(id);
 const TOQUE = matchMedia('(pointer: coarse)');
 const EM_PE = matchMedia('(orientation: portrait) and (pointer: coarse)'); // mesma regra de .gire no CSS
@@ -15,6 +17,9 @@ const estado = {
   respondidos: {},   // { nBau: 'acertou' | 'errou' }
   pontos: 0,
   inicio: 0,
+  duracao: MIN_PADRAO * 60, // segundos da partida (contagem regressiva)
+  pronto: false,     // o tempo só corre depois que dá para escanear o primeiro baú
+  jogador: '',
   timer: null,
   modalAberto: false,
   ultimaLeitura: 0,
@@ -64,6 +69,8 @@ function embaralhar(arr) {
   }
   return a;
 }
+const lerTexto = (chave) => { try { return localStorage.getItem(chave) || ''; } catch { return ''; } };
+const gravarTexto = (chave, v) => { try { localStorage.setItem(chave, v); } catch {} };
 const lerRanking = () => { try { return JSON.parse(localStorage.getItem('gincana-ranking') || '{}'); } catch { return {}; } };
 const salvarRanking = (r) => { try { localStorage.setItem('gincana-ranking', JSON.stringify(r)); } catch {} };
 
@@ -89,14 +96,58 @@ function mudouPosicao() {
 function iniciarTermos() {
   let aceitou = false;
   try { aceitou = localStorage.getItem('gincana-termos') === '1'; } catch {}
-  if (aceitou) return irParaTemas();
+  if (aceitou) return irParaJogador();
   $('aceito').addEventListener('change', (e) => ($('btn-aceitar').disabled = !e.target.checked));
   $('btn-aceitar').addEventListener('click', () => {
     try { localStorage.setItem('gincana-termos', '1'); } catch {}
     destravarSom();
     deitarTela();
-    irParaTemas();
+    irParaJogador();
   });
+}
+
+/* ---------- jogador e tempo da partida ---------- */
+function irParaJogador() {
+  estado.jogador = lerTexto('gincana-jogador');
+  $('nome-jogador').value = estado.jogador;
+  mostrarTela('tela-jogador');
+}
+function salvarJogador(e) {
+  e.preventDefault();
+  const nome = $('nome-jogador').value.trim().replace(/\s+/g, ' ');
+  if (!nome) return toast('Digite o nome do jogador.');
+  estado.jogador = nome;
+  gravarTexto('gincana-jogador', nome);
+  $('nome-jogador').blur();
+  destravarSom();
+  deitarTela();
+  irParaTemas();
+}
+// Inteiro entre 1 e MIN_MAXIMO; texto vazio ou inválido volta para a reserva.
+const limitarMinutos = (v, reserva) => {
+  const n = Math.round(Number(v));
+  return String(v).trim() && Number.isFinite(n) ? Math.min(MIN_MAXIMO, Math.max(1, n)) : reserva;
+};
+const minutosSalvos = () => limitarMinutos(lerTexto('gincana-minutos'), MIN_PADRAO);
+function mostrarMinutos(n) {
+  $('tempo-min').value = n;
+  $('tempo-unidade').textContent = n === 1 ? 'minuto' : 'minutos';
+}
+function irParaTempo(tema) {
+  estado.tema = tema;
+  mostrarMinutos(minutosSalvos());
+  mostrarTela('tela-tempo');
+}
+function mudarMinutos(passo) {
+  mostrarMinutos(limitarMinutos(limitarMinutos($('tempo-min').value, minutosSalvos()) + passo, MIN_PADRAO));
+}
+function confirmarTempo(e) {
+  e.preventDefault();
+  const n = limitarMinutos($('tempo-min').value, minutosSalvos());
+  gravarTexto('gincana-minutos', String(n));
+  $('tempo-min').blur();
+  estado.duracao = n * 60;
+  iniciarJogo(estado.tema);
 }
 
 /* ---------- temas: carrossel em roda ---------- */
@@ -121,7 +172,7 @@ function montarCarrossel() {
     img.alt = '';
     img.draggable = false;
     b.appendChild(img);
-    b.addEventListener('click', () => (i === atual() ? iniciarJogo(t) : irPara(i)));
+    b.addEventListener('click', () => (i === atual() ? irParaTempo(t) : irPara(i)));
     return b;
   });
   $('carrossel').replaceChildren(...roda.cartas);
@@ -134,7 +185,7 @@ function montarCarrossel() {
   roda.pos = roda.alvo = Math.max(0, estado.temas.findIndex((t) => t.padrao));
   marcarAtual();
   arrastarCarrossel();
-  $('btn-jogar-tema').addEventListener('click', () => iniciarJogo(estado.temas[atual()]));
+  $('btn-jogar-tema').addEventListener('click', () => irParaTempo(estado.temas[atual()]));
   addEventListener('keydown', (e) => {
     const passo = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!passo || !$('tela-temas').classList.contains('ativa') || document.querySelector('.painel-menu:not(.oculto)')) return;
@@ -252,7 +303,7 @@ const VOLUME_MUSICA = 0.3;
 const musica = { ligada: true, tocou: false, buffer: null, baixando: null, no: null };
 try { musica.ligada = localStorage.getItem('gincana-musica') !== '0'; } catch {}
 
-const querMusica = () => musica.ligada && musica.tocou && !document.hidden && $('tela-temas').classList.contains('ativa');
+const querMusica = () => musica.ligada && musica.tocou && !document.hidden && !!document.querySelector('#tela-jogador.ativa, #tela-temas.ativa, #tela-tempo.ativa');
 async function atualizarMusica() {
   if (!somCtx) return; // antes do primeiro toque não há som
   if (!querMusica()) return pararMusica();
@@ -309,7 +360,11 @@ function desenharRanking() {
     tem = true;
     const m = lista[0];
     const d = document.createElement('div');
-    d.innerHTML = `<span>${t.nome}</span><span>${m.pontos} pts &middot; ${fmtTempo(m.tempo)}</span>`;
+    const quem = document.createElement('span');
+    quem.textContent = m.nome ? `${t.nome} — ${m.nome}` : t.nome; // nome é digitado: nunca via innerHTML
+    const quanto = document.createElement('span');
+    quanto.textContent = `${m.pontos} pts · ${fmtTempo(m.tempo)}`;
+    d.append(quem, quanto);
     box.appendChild(d);
   });
   if (!tem) box.textContent = 'Nenhuma partida ainda.';
@@ -325,8 +380,8 @@ function iniciarJogo(tema) {
   estado.respondidos = {};
   estado.pontos = 0;
   estado.modalAberto = false;
-  estado.inicio = Date.now();
-  estado.paradoDesde = 0;
+  estado.pronto = false;
+  estado.inicio = estado.paradoDesde = Date.now(); // parado até dar para escanear
   relogio();
   desenharGrade();
   desenharCasas();
@@ -336,18 +391,34 @@ function iniciarJogo(tema) {
   $('modal-pergunta').classList.add('oculto');
   mostrarTela('tela-jogo');
   clearInterval(estado.timer);
-  estado.timer = setInterval(atualizarPlacar, 500);
+  estado.timer = setInterval(tique, 500);
   prepararCamera();
 }
 function totalPerguntas() { return Math.min(NUM_BAUS, estado.tema.perguntas.length); }
 function atualizarPlacar() {
   $('pontos').textContent = estado.pontos;
   $('progresso').textContent = `${Object.keys(estado.respondidos).length}/${totalPerguntas()}`;
-  if (!estado.paradoDesde) $('tempo').textContent = fmtTempo(Math.floor((Date.now() - estado.inicio) / 1000));
+  $('tempo').textContent = fmtTempo(Math.max(0, estado.duracao - tempoUsado()));
+}
+function tempoUsado() { return Math.floor(((estado.paradoDesde || Date.now()) - estado.inicio) / 1000); }
+function tique() {
+  atualizarPlacar();
+  if (estado.paradoDesde || tempoUsado() < estado.duracao) return;
+  estado.cancelarAnim?.();
+  estado.modalAberto = false;
+  for (const id of ['modal-pergunta', 'painel-manual', 'painel-ajuda']) $(id).classList.add('oculto');
+  toast('Tempo esgotado!', 3000);
+  finalizar();
+}
+// Câmera pronta, ou o jogador escolheu jogar pelo número: o tempo começa a correr.
+function comecarTempo() {
+  if (estado.pronto) return;
+  estado.pronto = true;
+  relogio();
 }
 // O tempo parado não conta no cronômetro nem no ranking.
 function relogio() {
-  const parado = EM_PE.matches || !!estado.cancelarAnim;
+  const parado = !estado.pronto || EM_PE.matches || !!estado.cancelarAnim;
   if (parado) estado.paradoDesde ||= Date.now();
   else if (estado.paradoDesde) { estado.inicio += Date.now() - estado.paradoDesde; estado.paradoDesde = 0; }
   if (estado.tema) atualizarPlacar();
@@ -672,19 +743,19 @@ function finalizar() {
   tocarSom('fim');
   clearInterval(estado.timer);
   pararAR();
-  const tempo = Math.floor((Date.now() - estado.inicio) / 1000);
+  const tempo = Math.min(estado.duracao, tempoUsado());
   const acertos = Object.values(estado.respondidos).filter((x) => x === 'acertou').length;
   const r = lerRanking();
   const lista = r[estado.tema.id] || [];
   const anterior = lista[0];
   const recorde = estado.pontos > 0 && (!anterior || estado.pontos > anterior.pontos ||
     (estado.pontos === anterior.pontos && tempo < anterior.tempo));
-  lista.push({ pontos: estado.pontos, tempo, data: Date.now() });
+  lista.push({ pontos: estado.pontos, tempo, nome: estado.jogador, data: Date.now() });
   lista.sort((a, b) => b.pontos - a.pontos || a.tempo - b.tempo);
   r[estado.tema.id] = lista.slice(0, 5);
   salvarRanking(r);
   $('final-img').src = imagemTema(estado.tema);
-  $('final-tema').textContent = estado.tema.nome;
+  $('final-tema').textContent = estado.jogador ? `${estado.jogador} · ${estado.tema.nome}` : estado.tema.nome;
   $('final-pontos').textContent = estado.pontos;
   $('final-acertos').textContent = `${acertos}/${totalPerguntas()}`;
   $('final-tempo').textContent = fmtTempo(tempo);
@@ -764,6 +835,7 @@ async function iniciarAR() {
     });
     $('carregando').classList.add('oculto');
     $('tela-jogo').classList.add('lendo');
+    comecarTempo();
     if (!estado.modalAberto) mostrarAviso(Object.keys(estado.respondidos).length ? 'Procure outro baú' : 'Você pode escolher qualquer baú para começar');
     mind.renderer.setAnimationLoop(() => mind.renderer.render(mind.scene, mind.camera));
   } catch (e) {
@@ -793,11 +865,23 @@ async function init() {
   const resp = await fetch('data/temas.json');
   estado.temas = (await resp.json()).temas;
   $('btn-sair').addEventListener('click', botaoFechar);
-  $('btn-manual').addEventListener('click', abrirGrade);
-  $('btn-sem-camera').addEventListener('click', abrirGrade);
+  for (const id of ['btn-manual', 'btn-sem-camera']) $(id).addEventListener('click', () => { comecarTempo(); abrirGrade(); });
   $('btn-ligar-camera').addEventListener('click', iniciarAR);
   $('btn-fechar-manual').addEventListener('click', () => $('painel-manual').classList.add('oculto'));
-  $('btn-de-novo').addEventListener('click', () => iniciarJogo(estado.tema));
+  $('btn-de-novo').addEventListener('click', () => irParaTempo(estado.tema));
+  $('form-jogador').addEventListener('submit', salvarJogador);
+  $('form-tempo').addEventListener('submit', confirmarTempo);
+  $('btn-menos').addEventListener('click', () => mudarMinutos(-1));
+  $('btn-mais').addEventListener('click', () => mudarMinutos(1));
+  $('tempo-min').addEventListener('change', () => mudarMinutos(0));
+  $('btn-voltar-temas').addEventListener('click', irParaTemas);
+  $('btn-voltar-jogador').addEventListener('click', irParaJogador);
+  $('btn-gire-ok').addEventListener('click', () => $('gire').classList.add('dispensado')); // o toque sobe até #gire, que deita a tela
+  $('btn-gire-fechar').addEventListener('click', (e) => {
+    e.stopPropagation(); // fechar não deve pedir tela cheia
+    window.close(); // o navegador quase sempre ignora
+    toast('Pode fechar o aplicativo.', 4000);
+  });
   $('btn-temas').addEventListener('click', irParaTemas);
   $('btn-como').addEventListener('click', () => $('painel-como').classList.remove('oculto'));
   $('btn-ranking').addEventListener('click', () => $('painel-ranking').classList.remove('oculto'));

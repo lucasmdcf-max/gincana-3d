@@ -155,7 +155,7 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 .feedback.ok{color:#3d6b24}.feedback.no{color:#93392b}
 #q-continuar{min-height:48px;margin-top:.5em;padding:.4em;border:1.5px solid #7a4f14;color:#fff6de;
   background:linear-gradient(180deg,#a8741f,#7a4f14);font:700 1em Cinzel,Georgia,serif}
-.toast{position:fixed;z-index:50;left:50%;bottom:90px;transform:translateX(-50%);max-width:88%;
+.toast{position:fixed;z-index:120;pointer-events:none;left:50%;bottom:90px;transform:translateX(-50%);max-width:88%;
   background:rgba(20,24,40,.96);border:1px solid var(--ouro);padding:12px 16px;border-radius:12px;text-align:center}
 .oculto{display:none!important}
 
@@ -169,16 +169,48 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
   #tela-termos .card>.termos{grid-column:2;grid-row:2/span 3;max-height:52vh}
 }
 /* celular em pé: pede para girar (mesma regra de EM_PE no app.js) */
-.gire{display:none;position:fixed;z-index:100;inset:0;align-items:center;justify-content:center;text-align:center}
+.gire{display:none;position:fixed;z-index:100;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
 /* em pé o mesmo papiro é deitado de lado (rolos nas laterais), para não esticar o desenho */
-.gire .papiro{--pw:min(96vw,94dvh / 1.687,520px);height:calc(var(--pw) * 1.687);background:none;filter:none}
+.gire .papiro{--pw:min(96vw,(96dvh - 130px) / 1.687,520px);height:calc(var(--pw) * 1.687);background:none;filter:none}
 .gire .papiro::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--pw) * 1.687);height:var(--pw);
   transform:translate(-50%,-50%) rotate(90deg);background:url(assets/papiro-antigo.webp) center/100% 100%}
-.gire .papiro-miolo{inset:13% 17%;gap:3cqh}
-.gire img{width:min(100%,48cqh);margin:-3cqh 0;height:auto;aspect-ratio:1}
+.gire .papiro-miolo{inset:10% 17% 19%;justify-content:flex-start;gap:2cqh}
+.gire img{width:min(100%,42cqh);margin:-3cqh 0;height:auto;aspect-ratio:1}
 .gire h2{margin:0;font:700 8.4cqw/1.2 Cinzel,Georgia,serif;text-transform:uppercase;color:#6b3d10;text-shadow:0 1px 0 #fff3c4;text-wrap:balance}
 .gire p{margin:0;font:700 5.8cqw/1.25 "EB Garamond",Georgia,serif;text-wrap:balance}
-@media (orientation:portrait) and (pointer:coarse){.gire{display:flex}}
+.gire-botoes{display:flex;flex-direction:column;gap:12px;width:min(62vw,240px)}
+.gire-botoes .btn-ouro{flex:none;font-size:18px}
+/* na partida o aviso só pausa: sem botões, e volta mesmo depois do OK */
+body:has(#tela-jogo.ativa) .gire-botoes{display:none}
+@media (orientation:portrait) and (pointer:coarse){
+  .gire{display:flex}
+  .gire.dispensado{display:none}
+  body:has(#tela-jogo.ativa) .gire.dispensado{display:flex}
+}
+
+/* registro do jogador e tempo da partida: papiro azul das perguntas (em pé, a mesma imagem girada) */
+.cartao-azul{--pw:min(92vw,92dvh * 1.834,760px);position:relative;flex:none;width:var(--pw);height:calc(var(--pw) / 1.834);
+  margin:auto;container-type:size;color:#4a2c14;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.cartao-azul::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:var(--pw);height:calc(var(--pw) / 1.834);
+  transform:translate(-50%,-50%);background:url(assets/fundo-pergunta-papiro-pixar-azul.webp) center/100% 100%}
+.azul-miolo{position:absolute;inset:16% 16%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.5em;text-align:center;font-size:clamp(13px,5cqmin,24px)}
+@media (orientation:portrait){
+  .cartao-azul{--pw:min(92dvh,96vw * 1.834,820px);width:calc(var(--pw) / 1.834);height:var(--pw)}
+  .cartao-azul::before{transform:translate(-50%,-50%) rotate(90deg)}
+  .azul-miolo{inset:15% 17%}
+}
+.azul-miolo h2{margin:0;font:700 1.35em/1.2 Cinzel,Georgia,serif;color:#6b3d10;text-shadow:0 1px 0 #fff3c4;text-wrap:balance}
+.azul-miolo p{margin:-.3em 0 0;font:700 1em "EB Garamond",Georgia,serif}
+.azul-miolo input{min-width:0;border:2px solid #b4822d;border-radius:12px;background:#fff8e4;color:#4a2c14;text-align:center;
+  padding:.3em .6em;font:700 max(16px,1.2em) "EB Garamond",Georgia,serif}
+#nome-jogador{width:100%;max-width:15em}
+.azul-miolo .btn-ouro{flex:none;min-width:11em;font-size:max(14px,1em)}
+.azul-miolo .btn-fechar{padding:0 1em;font-size:max(14px,.95em)}
+.escolhe-tempo{display:flex;align-items:center;gap:.7em}
+.escolhe-tempo .btn-redondo{flex:none}
+.azul-miolo #tempo-min{width:3.6em;font-size:max(20px,1.5em);-moz-appearance:textfield;appearance:textfield}
+#tempo-min::-webkit-inner-spin-button,#tempo-min::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
 /* menu de temas: fundo de Jerusalém e carrossel em roda */
 #tela-temas{flex-direction:column;justify-content:space-between;align-items:stretch;gap:2px;overflow:hidden;
@@ -195,6 +227,9 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
   border:2px solid #b4822d;background:linear-gradient(180deg,#f9edc9,#e3c585);color:#4a2c14;text-decoration:none;cursor:pointer;
   font:700 .82rem Cinzel,Georgia,serif;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .btn-som{width:44px;height:44px;padding:0;border-radius:50%}
+/* a seta de voltar fica abaixo da música sem aumentar a altura do topo */
+.canto-som{position:relative;z-index:20}
+#btn-voltar-jogador{position:absolute;right:0;top:calc(100% + 8px)}
 .btn-som svg{width:24px;height:24px;fill:none;stroke:#4a2c14;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .btn-som[aria-pressed="true"] .corte{display:none}
 .carrossel{position:relative;flex:1;min-height:0;perspective:1100px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
