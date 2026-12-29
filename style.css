@@ -17,7 +17,11 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 .sub{margin:0 0 12px;text-align:center;color:var(--mut)}
 .termos{max-height:30vh;overflow:auto;font-size:.9rem;line-height:1.4;padding:10px;
   background:rgba(0,0,0,.25);border-radius:10px}
-.aviso{color:var(--ouro);font-style:italic}
+.ajuda{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.ajuda ol{margin:8px 0 0;padding-left:22px;font-size:.9rem;line-height:1.5}
+.btn-sec{display:block;width:100%;padding:12px;border-radius:12px;border:1px solid var(--ouro);background:none;
+  color:var(--ouro);font-size:1rem;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;list-style:none}
+summary.btn-sec::-webkit-details-marker{display:none}
 .check{display:flex;gap:10px;align-items:center;margin:14px 0}
 .check input{width:20px;height:20px;accent-color:var(--ouro)}
 .btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;font-size:1.05rem;font-weight:700;
@@ -36,7 +40,7 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 
 /* jogo */
 #tela-jogo{padding:0;align-items:stretch;justify-content:flex-start;flex-direction:column;background:#000}
-.topo{position:relative;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;
+.topo{position:relative;z-index:11;display:flex;gap:8px;align-items:center;justify-content:space-between;
   padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgba(20,24,40,.92)}
 .placar{display:flex;flex-direction:column;align-items:center;min-width:64px}
 .placar .rot{font-size:.65rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
@@ -49,15 +53,22 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 .aviso-ar{position:absolute;z-index:3;left:16px;right:16px;top:50%;transform:translateY(-50%);
   text-align:center;padding:14px;border-radius:14px;background:rgba(20,24,40,.75);font-size:1rem;pointer-events:none}
 .base{position:absolute;z-index:4;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom))}
-.painel-manual{position:absolute;z-index:6;left:0;right:0;bottom:0;padding:16px 16px max(16px,env(safe-area-inset-bottom));
+.aviso-camera{position:absolute;z-index:3;left:16px;right:16px;top:50%;transform:translateY(-50%);
+  max-width:420px;max-height:calc(100% - 140px);overflow-y:auto;margin:0 auto;padding:18px;border-radius:14px;
+  text-align:center;line-height:1.4;background:var(--bg2);border:1px solid rgba(242,193,78,.5)}
+.aviso-camera p{margin:0}
+.aviso-camera .btn.secundario{background:none;border:1px solid var(--ouro);color:var(--ouro)}
+.painel-manual{position:absolute;z-index:6;left:0;right:0;bottom:0;
+  max-height:calc(100% - 72px - env(safe-area-inset-top));overflow-y:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));
   background:rgba(20,24,40,.97);border-top:1px solid var(--ouro);border-radius:18px 18px 0 0;text-align:center}
-.grade{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.grade{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:400px;margin:8px auto 0}
 .grade button{aspect-ratio:1;border-radius:12px;border:1px solid rgba(242,193,78,.5);background:rgba(255,255,255,.06);
   color:var(--ouro);font-size:1.2rem;font-weight:700;cursor:pointer}
 .grade button.acertou{background:var(--ok);color:#fff;border-color:var(--ok)}
 .grade button.errou{background:var(--erro);color:#fff;border-color:var(--erro)}
-.modal{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
-  background:rgba(0,0,0,.7);overflow-y:auto}
+.modal{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:calc(72px + env(safe-area-inset-top)) 16px 16px;background:rgba(0,0,0,.7);overflow-y:auto}
+.modal .card{background:var(--bg2)}
 .bau-num{text-align:center;color:var(--ouro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
 #q-texto{text-align:center;font-size:1.15rem;line-height:1.35}
 .respostas{display:flex;flex-direction:column;gap:8px;margin-top:12px}

@@ -31,7 +31,6 @@
       <p>Para utilizar o aplicativo, aceite os termos de uso.</p>
       <p>O jogo usa a câmera do aparelho apenas para reconhecer os cartões (baús) impressos. Nenhuma imagem é gravada ou enviada.</p>
       <p>Pontuação e ranking ficam salvos somente neste aparelho.</p>
-      <p class="aviso">[Substituir pelo texto oficial dos termos da Fuctura]</p>
     </div>
     <label class="check"><input type="checkbox" id="aceito"> Li e aceito os termos</label>
     <button id="btn-aceitar" class="btn" disabled>Jogar</button>
@@ -42,7 +41,20 @@
 <section id="tela-temas" class="tela">
   <div class="card">
     <h1>Escolha o tema</h1>
-    <p class="sub">Espalhe os marcadores (baús) e use-os para responder as perguntas.</p>
+    <p class="sub">Espalhe os cartões (baús), aponte a câmera para eles e responda as perguntas.</p>
+    <div class="ajuda">
+      <details>
+        <summary class="btn-sec">&#9654; Como funciona</summary>
+        <ol>
+          <li>Baixe os marcadores, imprima as 5 folhas e recorte os 10 baús.</li>
+          <li>Esconda ou espalhe os baús pelo espaço.</li>
+          <li>Escolha um tema, ligue a câmera e aponte para um baú.</li>
+          <li>Responda a pergunta: cada acerto vale 100 pontos.</li>
+          <li>Sem câmera? Toque no número do baú.</li>
+        </ol>
+      </details>
+      <a class="btn-sec" href="marcadores.pdf" download="gincana-3d-marcadores.pdf">&#11015; Baixar marcadores</a>
+    </div>
     <div id="lista-temas" class="lista"></div>
     <h3>Melhores resultados</h3>
     <div id="ranking" class="ranking"></div>
@@ -60,6 +72,11 @@
   </div>
   <div id="ar-container"></div>
   <div id="aviso-ar" class="aviso-ar">Você pode escolher qualquer baú para começar</div>
+  <div id="aviso-camera" class="aviso-camera oculto">
+    <p id="aviso-camera-txt"></p>
+    <button id="btn-ligar-camera" class="btn">Ligar câmera</button>
+    <button id="btn-sem-camera" class="btn">Escolher o baú pelo número</button>
+  </div>
   <div class="base">
     <button id="btn-manual" class="btn-mini largo">Sem câmera: escolher baú</button>
   </div>

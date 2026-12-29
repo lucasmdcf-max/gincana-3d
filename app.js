@@ -16,7 +16,12 @@ const estado = {
   modalAberto: false,
   ultimaLeitura: 0,
   mind: null,
+  geracaoAR: 0,      // muda a cada câmera ligada/desligada; descarta aberturas antigas
+  peloNumero: false, // a pergunta atual foi aberta pela grade de números
 };
+
+const MSG_SEM_CAMERA = 'Não conseguimos acessar a câmera. Você pode jogar tocando no número do baú.';
+const MSG_PEDIR_CAMERA = 'Para reconhecer os baús, o jogo precisa da câmera. Nenhuma imagem é gravada ou enviada. Toque em "Ligar câmera" e depois em "Permitir".';
 
 /* ---------- utilidades ---------- */
 function mostrarTela(id) {
@@ -98,13 +103,13 @@ function iniciarJogo(tema) {
   estado.inicio = Date.now();
   atualizarPlacar();
   desenharGrade();
-  $('aviso-ar').classList.remove('oculto');
-  $('aviso-ar').textContent = 'Você pode escolher qualquer baú para começar';
+  pararAR();
   $('painel-manual').classList.add('oculto');
+  $('modal-pergunta').classList.add('oculto');
   mostrarTela('tela-jogo');
   clearInterval(estado.timer);
   estado.timer = setInterval(atualizarPlacar, 500);
-  iniciarAR();
+  prepararCamera();
 }
 function totalPerguntas() { return Math.min(NUM_BAUS, estado.tema.perguntas.length); }
 function atualizarPlacar() {
@@ -119,16 +124,16 @@ function desenharGrade() {
     const b = document.createElement('button');
     b.textContent = n;
     b.className = estado.respondidos[n] || '';
-    b.addEventListener('click', () => { $('painel-manual').classList.add('oculto'); lerBau(n); });
+    b.addEventListener('click', () => { $('painel-manual').classList.add('oculto'); lerBau(n, true); });
     g.appendChild(b);
   }
 }
 
 // Chamado quando a câmera reconhece um baú (ou quando o jogador toca no modo manual)
-function lerBau(n) {
+function lerBau(n, peloNumero = false) {
   if (estado.modalAberto) return;
   const agora = Date.now();
-  if (agora - estado.ultimaLeitura < 1200) return;
+  if (!peloNumero && agora - estado.ultimaLeitura < 1200) return;
   estado.ultimaLeitura = agora;
 
   if (n > estado.tema.perguntas.length) {
@@ -136,6 +141,7 @@ function lerBau(n) {
   }
   if (estado.respondidos[n] === 'acertou') return toast('Você já acertou este baú. Procure outro!');
   if (estado.respondidos[n] === 'errou') return toast('Você já errou este baú. Procure outro!');
+  estado.peloNumero = peloNumero;
   abrirPergunta(n);
 }
 
@@ -185,13 +191,30 @@ function responder(n, escolhida, opcoes, box) {
   const c = $('q-continuar');
   c.textContent = fim ? 'Ver resultado' : 'Continuar';
   c.classList.remove('oculto');
-  c.onclick = () => {
-    $('modal-pergunta').classList.add('oculto');
-    estado.modalAberto = false;
-    estado.ultimaLeitura = Date.now();
-    if (fim) finalizar();
-    else { $('aviso-ar').textContent = 'Procure outro baú'; $('aviso-ar').classList.remove('oculto'); }
-  };
+  c.onclick = () => fecharPergunta(false);
+}
+
+// Fecha a pergunta sem mexer no placar. Pergunta não respondida continua disponível.
+function fecharPergunta(voltarParaGrade) {
+  $('modal-pergunta').classList.add('oculto');
+  estado.modalAberto = false;
+  estado.ultimaLeitura = Date.now();
+  const feitos = Object.keys(estado.respondidos).length;
+  if (feitos >= totalPerguntas()) return finalizar();
+  if (voltarParaGrade) return abrirGrade();
+  if ($('aviso-camera').classList.contains('oculto')) {
+    mostrarAviso(feitos ? 'Procure outro baú' : 'Você pode escolher qualquer baú para começar');
+  }
+}
+function abrirGrade() {
+  desenharGrade();
+  $('painel-manual').classList.remove('oculto');
+}
+// "✕": fecha primeiro o que estiver aberto (pergunta ou grade); na tela da câmera, sai do jogo.
+function botaoFechar() {
+  if (estado.modalAberto) return fecharPergunta(estado.peloNumero);
+  if (!$('painel-manual').classList.contains('oculto')) return $('painel-manual').classList.add('oculto');
+  sair();
 }
 
 function finalizar() {
@@ -227,15 +250,41 @@ function sair() {
 /* ---------- AR (MindAR) ---------- */
 // Usa targets.mind (gerado em compilar.html a partir de baus/bau1.jpg ... bau10.jpg).
 // A ordem das imagens no .mind é a ordem dos baús: índice 0 = baú 1.
+function mostrarAviso(texto) {
+  $('aviso-ar').textContent = texto;
+  $('aviso-ar').classList.remove('oculto');
+}
+// Caixa no meio da tela quando a câmera não está ligada (texto null = esconder).
+function caixaCamera(texto, podeLigar = false) {
+  $('aviso-camera').classList.toggle('oculto', !texto);
+  $('btn-manual').classList.toggle('oculto', !!texto);
+  if (!texto) return;
+  $('aviso-ar').classList.add('oculto');
+  $('aviso-camera-txt').textContent = texto;
+  $('btn-ligar-camera').classList.toggle('oculto', !podeLigar);
+  $('btn-sem-camera').classList.toggle('secundario', podeLigar);
+}
+// Só abre a câmera direto se já houver permissão; senão explica antes de pedir.
+async function prepararCamera() {
+  const geracao = estado.geracaoAR;
+  caixaCamera(null);
+  $('aviso-ar').classList.add('oculto');
+  let permissao = 'prompt';
+  try { permissao = (await navigator.permissions.query({ name: 'camera' })).state; } catch {}
+  if (geracao !== estado.geracaoAR) return;
+  if (permissao === 'granted') iniciarAR();
+  else if (permissao === 'denied' || !navigator.mediaDevices) caixaCamera(MSG_SEM_CAMERA);
+  else caixaCamera(MSG_PEDIR_CAMERA, true);
+}
 async function iniciarAR() {
-  const aviso = $('aviso-ar');
+  const geracao = ++estado.geracaoAR;
+  caixaCamera(null);
+  if (!estado.modalAberto) mostrarAviso('Abrindo a câmera…');
   try {
     const existe = await fetch('targets.mind', { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
-    if (!existe) {
-      aviso.textContent = 'Câmera indisponível: falta o arquivo targets.mind. Use o modo "Sem câmera".';
-      return;
-    }
+    if (!existe) throw new Error('targets.mind indisponível');
     const { MindARThree } = await import('mindar-image-three');
+    if (geracao !== estado.geracaoAR) return;
     const mind = new MindARThree({
       container: $('ar-container'),
       imageTargetSrc: 'targets.mind',
@@ -250,27 +299,35 @@ async function iniciarAR() {
     }
     estado.mind = mind;
     await mind.start();
+    if (geracao !== estado.geracaoAR) return descartarAR(mind); // saiu enquanto a câmera abria
+    if (!estado.modalAberto) mostrarAviso(Object.keys(estado.respondidos).length ? 'Procure outro baú' : 'Você pode escolher qualquer baú para começar');
     mind.renderer.setAnimationLoop(() => mind.renderer.render(mind.scene, mind.camera));
   } catch (e) {
     console.error(e);
-    aviso.textContent = 'Não foi possível abrir a câmera. Use o modo "Sem câmera".';
+    if (geracao !== estado.geracaoAR) return;
     estado.mind = null;
+    caixaCamera(MSG_SEM_CAMERA);
   }
 }
 function pararAR() {
+  estado.geracaoAR++;
   const m = estado.mind;
   estado.mind = null;
-  if (!m) return;
-  try { m.renderer.setAnimationLoop(null); m.stop(); } catch (e) { console.warn(e); }
+  if (m) descartarAR(m);
   $('ar-container').innerHTML = '';
+}
+function descartarAR(m) {
+  try { m.renderer.setAnimationLoop(null); m.stop(); } catch (e) { console.warn(e); }
 }
 
 /* ---------- inicialização ---------- */
 async function init() {
   const resp = await fetch('data/temas.json');
   estado.temas = (await resp.json()).temas;
-  $('btn-sair').addEventListener('click', sair);
-  $('btn-manual').addEventListener('click', () => { desenharGrade(); $('painel-manual').classList.remove('oculto'); });
+  $('btn-sair').addEventListener('click', botaoFechar);
+  $('btn-manual').addEventListener('click', abrirGrade);
+  $('btn-sem-camera').addEventListener('click', abrirGrade);
+  $('btn-ligar-camera').addEventListener('click', iniciarAR);
   $('btn-fechar-manual').addEventListener('click', () => $('painel-manual').classList.add('oculto'));
   $('btn-de-novo').addEventListener('click', () => iniciarJogo(estado.tema));
   $('btn-temas').addEventListener('click', irParaTemas);
