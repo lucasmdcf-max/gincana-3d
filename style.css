@@ -66,6 +66,10 @@ summary.btn-sec::-webkit-details-marker{display:none}
   color:var(--ouro);font-size:1.2rem;font-weight:700;cursor:pointer}
 .grade button.acertou{background:var(--ok);color:#fff;border-color:var(--ok)}
 .grade button.errou{background:var(--erro);color:#fff;border-color:var(--erro)}
+.anim-bau{position:absolute;z-index:8;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.anim-bau video,.anim-bau canvas{width:min(92vw,72vh);height:min(92vw,72vh);object-fit:contain}
+.anim-bau video.so-fonte{position:absolute;width:2px;height:2px;opacity:0}
+.animando .aviso-ar,.animando .aviso-camera{visibility:hidden}
 .modal{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;
   padding:calc(72px + env(safe-area-inset-top)) 16px 16px;background:rgba(0,0,0,.7);overflow-y:auto}
 .modal .card{background:var(--bg2)}

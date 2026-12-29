@@ -18,7 +18,17 @@ const estado = {
   mind: null,
   geracaoAR: 0,      // muda a cada câmera ligada/desligada; descarta aberturas antigas
   peloNumero: false, // a pergunta atual foi aberta pela grade de números
+  abertos: {},       // baús cuja animação já tocou nesta partida
+  cancelarAnim: null, // função enquanto a animação do baú está tocando
 };
+
+// O Safari (todo navegador de iPhone/iPad) toca WebM mas ignora a transparência:
+// nele usamos o vídeo de fundo verde e removemos o verde num canvas.
+const UA = navigator.userAgent;
+const E_WEBKIT = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ||
+  (/AppleWebKit/.test(UA) && !/Chrome|Chromium|Android/.test(UA));
+const USA_CHROMA = E_WEBKIT || !document.createElement('video').canPlayType('video/webm; codecs="vp9,opus"');
+const VIDEO_BAU = USA_CHROMA ? 'assets/bau/bau-abrindo-chroma.mp4' : 'assets/bau/bau-abrindo-transparente.webm';
 
 const MSG_SEM_CAMERA = 'Não conseguimos acessar a câmera. Você pode jogar tocando no número do baú.';
 const MSG_PEDIR_CAMERA = 'Para reconhecer os baús, o jogo precisa da câmera. Nenhuma imagem é gravada ou enviada. Toque em "Ligar câmera" e depois em "Permitir".';
@@ -59,6 +69,7 @@ function iniciarTermos() {
   $('aceito').addEventListener('change', (e) => ($('btn-aceitar').disabled = !e.target.checked));
   $('btn-aceitar').addEventListener('click', () => {
     try { localStorage.setItem('gincana-termos', '1'); } catch {}
+    destravarSom();
     irParaTemas();
   });
 }
@@ -96,7 +107,10 @@ function desenharRanking() {
 
 /* ---------- jogo ---------- */
 function iniciarJogo(tema) {
+  estado.cancelarAnim?.();
+  destravarSom(); // sempre chamado por um toque do jogador
   estado.tema = tema;
+  estado.abertos = {};
   estado.respondidos = {};
   estado.pontos = 0;
   estado.modalAberto = false;
@@ -115,7 +129,7 @@ function totalPerguntas() { return Math.min(NUM_BAUS, estado.tema.perguntas.leng
 function atualizarPlacar() {
   $('pontos').textContent = estado.pontos;
   $('progresso').textContent = `${Object.keys(estado.respondidos).length}/${totalPerguntas()}`;
-  $('tempo').textContent = fmtTempo(Math.floor((Date.now() - estado.inicio) / 1000));
+  if (!estado.cancelarAnim) $('tempo').textContent = fmtTempo(Math.floor((Date.now() - estado.inicio) / 1000));
 }
 function desenharGrade() {
   const g = $('grade-baus');
@@ -131,7 +145,7 @@ function desenharGrade() {
 
 // Chamado quando a câmera reconhece um baú (ou quando o jogador toca no modo manual)
 function lerBau(n, peloNumero = false) {
-  if (estado.modalAberto) return;
+  if (estado.modalAberto || estado.cancelarAnim) return;
   const agora = Date.now();
   if (!peloNumero && agora - estado.ultimaLeitura < 1200) return;
   estado.ultimaLeitura = agora;
@@ -142,7 +156,123 @@ function lerBau(n, peloNumero = false) {
   if (estado.respondidos[n] === 'acertou') return toast('Você já acertou este baú. Procure outro!');
   if (estado.respondidos[n] === 'errou') return toast('Você já errou este baú. Procure outro!');
   estado.peloNumero = peloNumero;
+  if (estado.abertos[n]) return abrirPergunta(n);
+  abrirBau(n);
+}
+
+/* ---------- animação do baú abrindo ---------- */
+async function abrirBau(n) {
+  const comeco = Date.now();
+  const completa = await animarBau();
+  estado.inicio += Date.now() - comeco; // a animação não conta no cronômetro nem no ranking
+  atualizarPlacar();
+  if (!completa) return;
+  estado.abertos[n] = true;
   abrirPergunta(n);
+}
+
+// Resolve true quando a animação termina e false se o jogador fechar no meio.
+// Se o vídeo falhar, toca só o efeito sonoro e segue o jogo.
+function animarBau() {
+  return new Promise((pronto) => {
+    const video = $('anim-video');
+    const som = $('anim-som');
+    const canvas = $('anim-canvas');
+    let acabou = false;
+    let soEfeito = false;
+    let quadro = 0;
+    let limite = 0;
+    const encerrar = (completa) => {
+      if (acabou) return;
+      acabou = true;
+      clearTimeout(limite);
+      cancelAnimationFrame(quadro);
+      video.onended = video.onerror = som.onended = null;
+      video.pause();
+      som.pause();
+      $('anim-bau').classList.add('oculto');
+      $('tela-jogo').classList.remove('animando');
+      estado.cancelarAnim = null;
+      pronto(completa);
+    };
+    const somenteSom = () => {
+      if (acabou || soEfeito) return;
+      soEfeito = true;
+      video.pause();
+      $('anim-bau').classList.add('oculto');
+      som.onended = () => encerrar(true);
+      som.currentTime = 0;
+      som.play().catch(() => encerrar(true));
+    };
+    estado.cancelarAnim = () => encerrar(false);
+    limite = setTimeout(() => encerrar(true), 7000); // nunca deixa a pergunta presa
+
+    $('tela-jogo').classList.add('animando');
+    $('anim-bau').classList.remove('oculto');
+    video.onended = () => encerrar(true);
+    video.onerror = somenteSom;
+    video.muted = false;
+    video.currentTime = 0;
+
+    if (USA_CHROMA) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return somenteSom();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const desenhar = () => {
+        if (acabou || soEfeito) return;
+        if (video.readyState >= 2 && !video.seeking) {
+          try { desenharSemVerde(ctx, video, canvas); } catch (e) { console.warn(e); return somenteSom(); }
+        }
+        quadro = requestAnimationFrame(desenhar);
+      };
+      desenhar();
+    }
+    video.play().catch((e) => {
+      if (e.name !== 'NotAllowedError') return somenteSom();
+      video.muted = true; // som bloqueado pelo navegador: mostra ao menos a animação
+      video.play().catch(somenteSom);
+    });
+  });
+}
+
+function desenharSemVerde(ctx, video, canvas) {
+  const { width: w, height: h } = canvas;
+  ctx.drawImage(video, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const outro = Math.max(d[i], d[i + 2]);
+    const sobra = d[i + 1] - outro; // quanto o verde passa das outras cores
+    if (sobra <= 20) continue;
+    d[i + 3] = sobra >= 70 ? 0 : Math.round((255 * (70 - sobra)) / 50);
+    d[i + 1] = outro;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// iPhone só deixa tocar com som um elemento que já recebeu play() dentro de um toque.
+function destravarSom() {
+  for (const el of [$('anim-video'), $('anim-som')]) {
+    if (!el.paused) continue;
+    el.muted = false;
+    const p = el.play();
+    el.pause();
+    p?.catch(() => {});
+  }
+}
+
+// Deixa o vídeo pronto já na tela inicial (arquivo inteiro na memória, sem atraso na leitura).
+async function carregarAnimacao() {
+  const video = $('anim-video');
+  video.classList.toggle('so-fonte', USA_CHROMA);
+  $('anim-canvas').classList.toggle('oculto', !USA_CHROMA);
+  video.src = VIDEO_BAU;
+  try {
+    const resp = await fetch(VIDEO_BAU);
+    if (!resp.ok) return;
+    const dados = await resp.blob();
+    if (!estado.cancelarAnim) video.src = URL.createObjectURL(dados);
+  } catch (e) { console.warn(e); }
 }
 
 function abrirPergunta(n) {
@@ -212,6 +342,11 @@ function abrirGrade() {
 }
 // "✕": fecha primeiro o que estiver aberto (pergunta ou grade); na tela da câmera, sai do jogo.
 function botaoFechar() {
+  if (estado.cancelarAnim) {
+    estado.cancelarAnim();
+    if (estado.peloNumero) abrirGrade();
+    return;
+  }
   if (estado.modalAberto) return fecharPergunta(estado.peloNumero);
   if (!$('painel-manual').classList.contains('oculto')) return $('painel-manual').classList.add('oculto');
   sair();
@@ -240,6 +375,7 @@ function finalizar() {
 }
 
 function sair() {
+  estado.cancelarAnim?.();
   clearInterval(estado.timer);
   pararAR();
   $('modal-pergunta').classList.add('oculto');
@@ -335,6 +471,7 @@ async function init() {
     if (confirm('Apagar o ranking deste aparelho?')) { salvarRanking({}); desenharRanking(); }
   });
   iniciarTermos();
+  carregarAnimacao();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
 }
 init();
