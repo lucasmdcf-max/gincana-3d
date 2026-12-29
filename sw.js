@@ -1,14 +1,26 @@
 // Service worker: app shell em cache + cache em tempo de execução das bibliotecas (CDN) e do targets.mind
-const VERSAO = 'gincana-v7';
+const VERSAO = 'gincana-v8';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'data/temas.json', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/bau/bau-abrindo-transparente.webm', 'assets/bau/bau-abrindo-chroma.mp4',
   'assets/bau/efeito-sonoro-bau-abrindo.mp3',
+  'assets/pergaminho/normal.webp', 'assets/pergaminho/alto.webp', 'assets/pergaminho/largo.webp',
 ];
+// Mesmo endereço do <link> de index.html.
+const FONTES = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=EB+Garamond:wght@500;700&display=swap';
+
+// Guarda a folha de fontes e os arquivos que ela cita; se falhar, o jogo usa Georgia.
+async function guardarFontes(c) {
+  const resp = await fetch(FONTES);
+  if (!resp.ok) return;
+  const css = await resp.clone().text();
+  await c.put(FONTES, resp);
+  await c.addAll([...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map((m) => m[1]))]); // sem repetidos: o addAll recusa
+}
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))).then(() => guardarFontes(c).catch(() => {}))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

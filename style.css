@@ -71,19 +71,35 @@ summary.btn-sec::-webkit-details-marker{display:none}
 .anim-bau video,.anim-bau canvas{width:min(92vw,72vh);height:min(92vw,72vh);object-fit:contain}
 .anim-bau video.so-fonte{position:absolute;width:2px;height:2px;opacity:0}
 .animando .aviso-ar,.animando .aviso-camera{visibility:hidden}
+/* pergunta: cartão de pergaminho que sai do baú (tamanho, fonte e folga são calculados em app.js) */
 .modal{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;
-  padding:calc(72px + env(safe-area-inset-top)) 16px 16px;background:rgba(0,0,0,.7);overflow-y:auto}
-.modal .card{background:var(--bg2)}
-.bau-num{text-align:center;color:var(--ouro);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
-#q-texto{text-align:center;font-size:1.15rem;line-height:1.35}
-.respostas{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.resp{padding:14px;border-radius:12px;border:1px solid rgba(242,193,78,.45);background:rgba(255,255,255,.06);
-  color:var(--txt);font-size:1rem;text-align:left;cursor:pointer}
-.resp.certa{background:var(--ok);border-color:var(--ok);color:#fff}
-.resp.errada{background:var(--erro);border-color:var(--erro);color:#fff}
+  padding:calc(62px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  background:rgba(0,0,0,.45);animation:surgir-fundo .25s ease-out}
+.pergaminho{display:flex;flex:none;background:url(assets/pergaminho/normal.webp) center/100% 100% no-repeat;
+  color:#4a2c14;animation:surgir .25s ease-out;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+.pergaminho.alto{background-image:url(assets/pergaminho/alto.webp)}
+.pergaminho.largo{background-image:url(assets/pergaminho/largo.webp)}
+@keyframes surgir{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes surgir-fundo{from{background-color:rgba(0,0,0,0)}}
+.perg-area{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b4822d transparent}
+.perg-conteudo{margin:auto 0;padding:2px;text-align:center;font-family:"EB Garamond",Georgia,serif}
+.bau-num{color:#926014;font-family:Cinzel,Georgia,serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.95em}
+#q-texto{margin:.25em 0 .55em;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:1.2em;line-height:1.25;text-wrap:balance}
+.respostas{display:grid;grid-template-columns:minmax(0,1fr);gap:.4em}
+.largo .respostas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.resp{min-height:48px;padding:.3em .7em;border-radius:12px;border:1.5px solid #b4822d;background:#f3e2b8;
+  color:#4a2c14;font:500 1.12em/1.15 "EB Garamond",Georgia,serif;cursor:pointer;overflow-wrap:anywhere;
+  transition:box-shadow .15s,background-color .15s}
+.resp:active:not(:disabled){background:#f8e3a6;box-shadow:0 0 0 3px rgba(226,176,70,.55)}
+@media (hover:hover){.resp:hover:not(:disabled){background:#f8e3a6;box-shadow:0 0 0 3px rgba(226,176,70,.45)}}
+.resp.certa{background:#cbe3b4;border-color:#5f8a3f;font-weight:700}
+.resp.errada{background:#f1c4b6;border-color:#ad5646}
 .resp:disabled{cursor:default}
-.feedback{margin-top:14px;text-align:center;font-weight:700;line-height:1.35}
-.feedback.ok{color:#8fe3b3}.feedback.no{color:#f19a9a}
+.feedback{margin-top:.6em;font-weight:700;font-size:1.05em;line-height:1.2}
+.feedback.ok{color:#3d6b24}.feedback.no{color:#93392b}
+#q-continuar{min-height:48px;margin-top:.5em;padding:.4em;border:1.5px solid #7a4f14;color:#fff6de;
+  background:linear-gradient(180deg,#a8741f,#7a4f14);font:700 1em Cinzel,Georgia,serif}
+#btn-sair{min-width:48px;min-height:44px;border-color:#b4822d;background:#f3e2b8;color:#4a2c14;font-weight:700}
 .final-num{text-align:center;margin:8px 0}
 .final-num span{font-size:3.4rem;font-weight:800;color:var(--ouro)}
 .final-num small{display:block;color:var(--mut)}

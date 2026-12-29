@@ -8,6 +8,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&amp;family=EB+Garamond:wght@500;700&amp;display=swap" crossorigin="anonymous">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
 {
@@ -96,12 +98,16 @@
 
   <!-- PERGUNTA -->
   <div id="modal-pergunta" class="modal oculto">
-    <div class="card">
-      <div class="bau-num" id="q-bau">Baú 1</div>
-      <h2 id="q-texto"></h2>
-      <div id="q-respostas" class="respostas"></div>
-      <div id="q-feedback" class="feedback oculto"></div>
-      <button id="q-continuar" class="btn oculto">Continuar</button>
+    <div id="pergaminho" class="pergaminho">
+      <div id="perg-area" class="perg-area">
+        <div id="perg-conteudo" class="perg-conteudo">
+          <div class="bau-num" id="q-bau">Baú 1</div>
+          <h2 id="q-texto"></h2>
+          <div id="q-respostas" class="respostas"></div>
+          <div id="q-feedback" class="feedback oculto"></div>
+          <button id="q-continuar" class="btn oculto">Continuar</button>
+        </div>
+      </div>
     </div>
   </div>
 </section>

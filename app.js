@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 7; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 8; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
@@ -191,7 +191,9 @@ function animarBau() {
       video.onended = video.onerror = som.onended = null;
       video.pause();
       som.pause();
-      $('anim-bau').classList.add('oculto');
+      // ao terminar, o baú fica por baixo enquanto o cartão da pergunta aparece (sem piscar)
+      if (completa) estado.fimAnim = setTimeout(() => $('anim-bau').classList.add('oculto'), 260);
+      else $('anim-bau').classList.add('oculto');
       $('tela-jogo').classList.remove('animando');
       estado.cancelarAnim = null;
       pronto(completa);
@@ -208,6 +210,7 @@ function animarBau() {
     estado.cancelarAnim = () => encerrar(false);
     limite = setTimeout(() => encerrar(true), 7000); // nunca deixa a pergunta presa
 
+    clearTimeout(estado.fimAnim);
     $('tela-jogo').classList.add('animando');
     $('anim-bau').classList.remove('oculto');
     video.onended = () => encerrar(true);
@@ -295,6 +298,47 @@ function abrirPergunta(n) {
     box.appendChild(b);
   });
   $('modal-pergunta').classList.remove('oculto');
+  ajustarCartao();
+  $('perg-area').scrollTop = 0;
+}
+
+// Escolhe o formato do cartão (normal, alto ou largo) conforme o espaço livre, sem deformar cantos
+// nem gemas, e reduz a fonte até o texto caber na área creme (se não couber, essa área rola).
+function ajustarCartao() {
+  if (!estado.modalAberto) return;
+  const modal = $('modal-pergunta');
+  const cartao = $('pergaminho');
+  const area = $('perg-area');
+  const conteudo = $('perg-conteudo');
+  const cs = getComputedStyle(modal);
+  const w = modal.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = modal.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let formato = 'normal';
+  let largura = Math.min(w, h * 1.12, 680);
+  let altura = largura / 1.12;
+  if (altura < 540) {
+    if (h > w * 1.05) {
+      formato = 'alto';
+      largura = Math.min(w, 560, h * 0.75);
+      altura = Math.min(h, largura / 0.6);
+    } else if (w > h * 1.35) {
+      formato = 'largo';
+      largura = Math.min(w, h * 2.1, 900);
+      altura = Math.min(h, largura / 1.6);
+    }
+  }
+  cartao.classList.toggle('alto', formato === 'alto');
+  cartao.classList.toggle('largo', formato === 'largo');
+  cartao.style.width = `${largura}px`;
+  cartao.style.height = `${altura}px`;
+  const e = formato === 'alto' ? largura / 1440 : altura / 1285; // escala da moldura
+  cartao.style.padding = `${155 * e}px ${145 * e}px ${165 * e}px`;
+  let fonte = Math.max(15, Math.min(22, area.clientWidth / 17, area.clientHeight / 12));
+  conteudo.style.fontSize = `${fonte}px`;
+  while (fonte > 14 && area.scrollHeight > area.clientHeight + 1) {
+    fonte -= 0.5;
+    conteudo.style.fontSize = `${fonte}px`;
+  }
 }
 
 function responder(n, escolhida, opcoes, box) {
@@ -323,6 +367,8 @@ function responder(n, escolhida, opcoes, box) {
   c.textContent = fim ? 'Ver resultado' : 'Continuar';
   c.classList.remove('oculto');
   c.onclick = () => fecharPergunta(false);
+  ajustarCartao();
+  c.scrollIntoView({ block: 'nearest' });
 }
 
 // Fecha a pergunta sem mexer no placar. Pergunta não respondida continua disponível.
@@ -474,6 +520,8 @@ async function init() {
   iniciarTermos();
   carregarAnimacao();
   $('versao').textContent = `Versão ${VERSAO_APP}`;
+  addEventListener('resize', ajustarCartao);
+  document.fonts?.addEventListener('loadingdone', ajustarCartao);
   manterAtualizado();
 }
 
