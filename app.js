@@ -2,7 +2,7 @@
 // Lógica baseada no app original: 10 baús (marcadores), pergunta por baú,
 // +100 pontos por acerto, cronômetro, baú já respondido não conta de novo.
 
-const VERSAO_APP = 15; // subir junto com VERSAO em sw.js
+const VERSAO_APP = 16; // subir junto com VERSAO em sw.js
 const PONTOS_ACERTO = 100;
 const NUM_BAUS = 10;
 const $ = (id) => document.getElementById(id);
@@ -553,22 +553,6 @@ async function carregarAnimacao() {
   } catch (e) { console.warn(e); }
 }
 
-// Vídeo do "gire o celular": inteiro na memória (o <video> pede por partes, e isso não passa pelo cache offline).
-// Só toca com o celular em pé.
-async function prepararVideoGire() {
-  const video = $('gire-video');
-  video.muted = true;
-  const tocar = () => { if (EM_PE.matches) video.play().catch(() => {}); else video.pause(); };
-  EM_PE.addEventListener('change', tocar);
-  video.addEventListener('loadeddata', tocar);
-  document.addEventListener('visibilitychange', tocar);
-  $('gire').addEventListener('click', tocar);
-  try {
-    const resp = await fetch('assets/celular-girando.mp4');
-    if (resp.ok) video.src = URL.createObjectURL(await resp.blob());
-  } catch (e) { console.warn(e); }
-}
-
 function abrirPergunta(n) {
   const p = estado.tema.perguntas[n - 1];
   estado.modalAberto = true;
@@ -592,38 +576,31 @@ function abrirPergunta(n) {
   $('perg-area').scrollTop = 0;
 }
 
-// Escolhe o formato do cartão (normal, alto ou largo) conforme o espaço livre, sem deformar cantos
-// nem gemas, e reduz a fonte até o texto caber na área creme (se não couber, essa área rola).
+// O papiro mantém a proporção da imagem: deitado ('largo') ou, em tela em pé, girado de lado ('alto').
+// Depois a fonte diminui até o texto caber na área vazia (se não couber, essa área rola).
+const PAPIRO_PERGUNTA = 1909 / 1041;
 function ajustarCartao() {
   if (!estado.modalAberto) return;
   const modal = $('modal-pergunta');
   const cartao = $('pergaminho');
   const area = $('perg-area');
   const conteudo = $('perg-conteudo');
+  modal.classList.toggle('em-pe', modal.clientHeight > modal.clientWidth); // muda as margens: antes de medir
+  const emPe = modal.classList.contains('em-pe');
   const cs = getComputedStyle(modal);
   const w = modal.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = modal.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  let formato = 'normal';
-  let largura = Math.min(w, h * 1.12, 680);
-  let altura = largura / 1.12;
-  if (altura < 540) {
-    if (h > w * 1.05) {
-      formato = 'alto';
-      largura = Math.min(w, 560, h * 0.75);
-      altura = Math.min(h, largura / 0.6);
-    } else if (w > h * 1.35) {
-      formato = 'largo';
-      largura = Math.min(w, h * 2.1, 900);
-      altura = Math.min(h, largura / 1.6);
-    }
-  }
-  cartao.classList.toggle('alto', formato === 'alto');
-  cartao.classList.toggle('largo', formato === 'largo');
+  const comprido = emPe ? Math.min(h, w * PAPIRO_PERGUNTA, 900) : Math.min(w, h * PAPIRO_PERGUNTA, 1100);
+  const curto = comprido / PAPIRO_PERGUNTA;
+  const [largura, altura] = emPe ? [curto, comprido] : [comprido, curto];
+  cartao.classList.toggle('alto', emPe);
+  cartao.classList.toggle('largo', !emPe);
   cartao.style.width = `${largura}px`;
   cartao.style.height = `${altura}px`;
-  const e = formato === 'alto' ? largura / 1440 : altura / 1285; // escala da moldura
-  cartao.style.padding = `${155 * e}px ${145 * e}px ${165 * e}px`;
-  let fonte = Math.max(15, Math.min(22, area.clientWidth / 17, area.clientHeight / 12));
+  cartao.style.padding = emPe
+    ? `${altura * 0.15}px ${largura * 0.17}px`
+    : `${altura * 0.17}px ${largura * 0.155}px ${altura * 0.16}px`;
+  let fonte = Math.max(15, Math.min(24, area.clientWidth / 19, area.clientHeight / 11));
   conteudo.style.fontSize = `${fonte}px`;
   while (fonte > 14 && area.scrollHeight > area.clientHeight + 1) {
     fonte -= 0.5;
@@ -838,7 +815,6 @@ async function init() {
   $('btn-ajuda').addEventListener('click', () => $('painel-ajuda').classList.remove('oculto'));
   $('btn-fechar-ajuda').addEventListener('click', () => $('painel-ajuda').classList.add('oculto'));
   $('gire').addEventListener('click', deitarTela);
-  prepararVideoGire();
   EM_PE.addEventListener('change', mudouPosicao);
   iniciarTermos();
   carregarAnimacao();

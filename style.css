@@ -130,10 +130,11 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 .modal{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;
   padding:calc(58px + env(safe-area-inset-top)) max(64px,calc(62px + env(safe-area-inset-right))) max(8px,env(safe-area-inset-bottom)) max(64px,calc(62px + env(safe-area-inset-left)));
   background:rgba(0,0,0,.45);animation:surgir-fundo .25s ease-out}
-.pergaminho{display:flex;flex:none;background:url(assets/pergaminho/normal.webp) center/100% 100% no-repeat;
-  color:#4a2c14;animation:surgir .25s ease-out;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
-.pergaminho.alto{background-image:url(assets/pergaminho/alto.webp)}
-.pergaminho.largo{background-image:url(assets/pergaminho/largo.webp)}
+.pergaminho{position:relative;display:flex;flex:none;color:#4a2c14;animation:surgir .25s ease-out;filter:drop-shadow(0 10px 20px rgba(0,0,0,.55))}
+.pergaminho::before{content:"";position:absolute;z-index:-1;inset:0;background:url(assets/fundo-pergunta-papiro-pixar-azul.webp) center/100% 100% no-repeat}
+/* em pé: a mesma imagem girada de lado, sem esticar */
+.pergaminho.alto::before{inset:auto;left:50%;top:50%;width:calc(100% * 1909 / 1041);aspect-ratio:1909/1041;transform:translate(-50%,-50%) rotate(90deg)}
+.modal.em-pe{padding:calc(116px + env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
 @keyframes surgir{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 @keyframes surgir-fundo{from{background-color:rgba(0,0,0,0)}}
 .perg-area{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b4822d transparent}
@@ -174,8 +175,7 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 .gire .papiro::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--pw) * 1.687);height:var(--pw);
   transform:translate(-50%,-50%) rotate(90deg);background:url(assets/papiro-antigo.webp) center/100% 100%}
 .gire .papiro-miolo{inset:13% 17%;gap:3cqh}
-.gire video{width:100%;max-height:52cqh;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#1c1440;border:3px solid #b8862b;
-  box-shadow:0 4px 12px rgba(74,36,8,.45);pointer-events:none}
+.gire img{width:min(100%,48cqh);margin:-3cqh 0;height:auto;aspect-ratio:1}
 .gire h2{margin:0;font:700 8.4cqw/1.2 Cinzel,Georgia,serif;text-transform:uppercase;color:#6b3d10;text-shadow:0 1px 0 #fff3c4;text-wrap:balance}
 .gire p{margin:0;font:700 5.8cqw/1.25 "EB Garamond",Georgia,serif;text-wrap:balance}
 @media (orientation:portrait) and (pointer:coarse){.gire{display:flex}}
@@ -229,6 +229,7 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
   background:url(assets/papiro-antigo.webp) center/100% 100%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
 .papiro-miolo{position:absolute;inset:20% 14%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqh}
 .tela:has(#painel-manual:not(.oculto)) .hud{visibility:hidden}
+.tela:has(#modal-pergunta:not(.oculto)) .aviso-camera{visibility:hidden}
 /* resultado: foto do tema no canto de cima, tesouro no de baixo */
 #tela-final .papiro{--pw:min(91vw,90dvh * 1.687,860px)}
 #tela-final .papiro-miolo{inset:24% 9% 13% 31%;text-align:center;gap:.8cqh}
@@ -249,3 +250,14 @@ h3{font-size:1rem;margin:20px 0 8px;color:var(--ouro)}
 .final-foto{position:absolute;z-index:1;left:-3%;top:-4%;height:60%;aspect-ratio:9/16;object-fit:cover;transform:rotate(-2deg);
   border:4px solid #fff8e4;border-radius:4px;box-shadow:4px 8px 14px rgba(40,22,4,.55)}
 .final-tesouro{position:absolute;z-index:2;left:-5%;bottom:-4%;width:37%;pointer-events:none;filter:drop-shadow(0 5px 6px rgba(40,22,4,.5))}
+/* pergunta deitada em tela baixa: menos folga, para caber na área vazia do papiro */
+@media (max-height:600px){
+  .largo #q-texto{margin:.15em 0 .35em;font-size:1.1em}
+  .largo .respostas{gap:.3em}
+  .largo .resp{min-height:44px;padding:.15em .5em}
+  .largo .feedback{display:inline-block;margin:.3em .7em 0 0;vertical-align:middle}
+  .largo #q-continuar{display:inline-block;width:auto;min-height:40px;margin-top:.3em;padding:.3em 1.2em;vertical-align:middle}
+}
+@media (orientation:landscape) and (max-height:360px){
+  .largo .bau-num{display:none}
+}
